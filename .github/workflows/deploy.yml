@@ -49,7 +49,8 @@ jobs:
           set -euo pipefail
           release_id="${GITHUB_SHA:0:12}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           archive="global-trade-workstation-${release_id}.tar.gz"
-          tar -czf "$archive" \
+          archive_path="$RUNNER_TEMP/$archive"
+          tar -czf "$archive_path" \
             --exclude=.git \
             --exclude=.github \
             --exclude='*/node_modules' \
@@ -58,9 +59,10 @@ jobs:
             --exclude='*/test-results' \
             --exclude='*/playwright-report' \
             .
-          checksum="$(sha256sum "$archive" | awk '{print $1}')"
+          checksum="$(sha256sum "$archive_path" | awk '{print $1}')"
           echo "release_id=$release_id" >> "$GITHUB_OUTPUT"
           echo "archive=$archive" >> "$GITHUB_OUTPUT"
+          echo "archive_path=$archive_path" >> "$GITHUB_OUTPUT"
           echo "checksum=$checksum" >> "$GITHUB_OUTPUT"
 
       - name: Configure SSH
@@ -79,9 +81,10 @@ jobs:
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           ARCHIVE: ${{ steps.release.outputs.archive }}
+          ARCHIVE_PATH: ${{ steps.release.outputs.archive_path }}
         run: |
           scp -P "$DEPLOY_PORT" -i ~/.ssh/deploy_key \
-            "$ARCHIVE" "$DEPLOY_USER@$DEPLOY_HOST:/var/lib/globaltw-deploy/incoming/$ARCHIVE"
+            "$ARCHIVE_PATH" "$DEPLOY_USER@$DEPLOY_HOST:/var/lib/globaltw-deploy/incoming/$ARCHIVE"
 
       - name: Activate release
         env:
@@ -98,4 +101,3 @@ jobs:
               "/var/lib/globaltw-deploy/incoming/$ARCHIVE" \
               "$RELEASE_ID" \
               "$CHECKSUM"
-
