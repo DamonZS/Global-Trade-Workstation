@@ -42,11 +42,17 @@ if [[ -L "$CURRENT_LINK" ]]; then
   previous_release="$(readlink -f "$CURRENT_LINK")"
 fi
 
-cleanup_failed_release() {
-  rm -rf -- "$staging_dir"
-  rm -f -- "$archive"
+deployment_complete=false
+cleanup_on_exit() {
+  if [[ "$deployment_complete" != true ]]; then
+    rm -rf -- "$staging_dir"
+    rm -f -- "$archive"
+    if [[ -d "$release_dir" && "$(readlink -f "$CURRENT_LINK" 2>/dev/null || true)" != "$release_dir" ]]; then
+      rm -rf -- "$release_dir"
+    fi
+  fi
 }
-trap cleanup_failed_release ERR
+trap cleanup_on_exit EXIT
 
 install -d -m 0755 "$RELEASES_DIR" "$staging_dir"
 tar -xzf "$archive" --no-same-owner --no-same-permissions -C "$staging_dir"
@@ -84,7 +90,8 @@ fi
 
 systemctl reload nginx
 rm -f -- "$archive"
-trap - ERR
+deployment_complete=true
+trap - EXIT
 
 mapfile -t old_releases < <(
   find "$RELEASES_DIR" -mindepth 1 -maxdepth 1 -type d -name 'github-*' \
