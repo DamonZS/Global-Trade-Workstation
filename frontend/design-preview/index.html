@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="GlobalTW 企业级外贸工作台 UI 设计预览">
+  <title>GlobalTW · UI 设计预览</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="prototype-ribbon" role="note">
+    <span>UI DESIGN PREVIEW</span>
+    <b>静态设计稿 · 数据均为脱敏样例</b>
+    <button class="ribbon-close" type="button" aria-label="关闭设计稿提示" title="关闭提示">×</button>
+  </div>
+
+  <section class="login-view" id="loginView" aria-labelledby="loginTitle">
+    <div class="login-brand-panel">
+      <div class="login-map" aria-hidden="true"></div>
+      <div class="login-route route-one" aria-hidden="true"><i></i></div>
+      <div class="login-route route-two" aria-hidden="true"><i></i></div>
+      <div class="login-brand-content">
+        <a class="brand brand-light" href="#" aria-label="GlobalTW 首页">
+          <span class="brand-mark">G</span>
+          <span><strong>GlobalTW</strong><small>Global Trade Workstation</small></span>
+        </a>
+        <div class="login-statement">
+          <span class="eyebrow light">GLOBAL SALES OPERATIONS</span>
+          <h1>让每一次客户行动<br>都有数据与 AI 支撑</h1>
+          <p>从目标市场探索、客户识别到跟进成交，把分散的外贸工作收进一套清晰、可信的作战系统。</p>
+        </div>
+        <div class="login-signal">
+          <span><i class="status-dot online"></i>业务服务正常</span>
+          <span>数据同步于 1 分钟前</span>
+        </div>
+      </div>
+    </div>
+    <div class="login-form-panel">
+      <form class="login-card" id="loginForm">
+        <header>
+          <span class="mobile-login-brand">GlobalTW</span>
+          <h2 id="loginTitle">登录工作台</h2>
+          <p>使用你的企业账号继续</p>
+        </header>
+        <label class="field-label" for="account">账号</label>
+        <div class="field"><span class="field-icon">@</span><input id="account" autocomplete="username" placeholder="name@company.com"></div>
+        <div class="password-label"><label class="field-label" for="password">密码</label><button type="button" class="text-button">忘记密码</button></div>
+        <div class="field"><span class="field-icon">●</span><input id="password" type="password" autocomplete="current-password" placeholder="输入登录密码"><button class="field-action" type="button" aria-label="显示密码" title="显示密码">◉</button></div>
+        <label class="checkbox"><input type="checkbox" checked><span>保持登录状态</span></label>
+        <button class="button primary login-button" type="submit"><span>登录工作台</span><b>→</b></button>
+        <div class="login-help">遇到账号或权限问题，请联系企业管理员。</div>
+      </form>
+      <footer class="login-footer">© 2026 GlobalTW · 企业数据安全规范</footer>
+    </div>
+  </section>
+
+  <div class="app-shell is-hidden" id="appShell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-head">
+        <a class="brand" href="#dashboard" data-view="dashboard">
+          <span class="brand-mark">G</span>
+          <span><strong>GlobalTW</strong><small>贸易作战工作台</small></span>
+        </a>
+        <button class="icon-button mobile-close" id="closeSidebar" type="button" aria-label="关闭导航" title="关闭导航">×</button>
+      </div>
+      <nav class="main-nav" aria-label="主导航">
+        <span class="nav-group">作战中心</span>
+        <a class="nav-item active" href="#dashboard" data-view="dashboard"><span class="nav-icon">⌂</span><span>今日工作台</span><em>8</em></a>
+        <a class="nav-item" href="#customers" data-view="customers"><span class="nav-icon">◎</span><span>客户管理</span><em>12</em></a>
+        <a class="nav-item" href="#prospecting" data-view="prospecting"><span class="nav-icon">⌕</span><span>智能搜客</span></a>
+        <a class="nav-item" href="#agents" data-view="agents"><span class="nav-icon ai-icon">✦</span><span>AI Agent</span><i class="status-dot online"></i></a>
+        <span class="nav-group">销售协同</span>
+        <a class="nav-item" href="#"><span class="nav-icon">◇</span><span>商机管道</span></a>
+        <a class="nav-item" href="#"><span class="nav-icon">✓</span><span>任务与提醒</span><em class="warn">5</em></a>
+        <a class="nav-item" href="#"><span class="nav-icon">▤</span><span>文档中心</span></a>
+        <a class="nav-item" href="#"><span class="nav-icon">◫</span><span>数据报表</span></a>
+        <span class="nav-group">系统</span>
+        <a class="nav-item" href="#"><span class="nav-icon">⚙</span><span>设置与数据源</span></a>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="quota"><div><span>本月 AI 用量</span><b>68%</b></div><i><span></span></i><small>34,082 / 50,000 tokens</small></div>
+        <button class="profile-button" type="button"><span class="avatar">DZ</span><span><b>Damon Zhou</b><small>企业管理员</small></span><span>⋯</span></button>
+      </div>
+    </aside>
+
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+    <main class="main-area">
+      <header class="topbar">
+        <button class="icon-button menu-button" id="openSidebar" type="button" aria-label="打开导航" title="打开导航">☰</button>
+        <label class="global-search"><span>⌕</span><input id="globalSearch" placeholder="搜索客户、联系人、任务或输入指令"><kbd>Ctrl K</kbd></label>
+        <div class="topbar-actions">
+          <span class="sync-state"><i class="status-dot online"></i><span>数据已同步</span></span>
+          <button class="icon-button" type="button" aria-label="帮助" title="帮助">?</button>
+          <button class="icon-button notification-button" type="button" aria-label="通知" title="通知">♢<i></i></button>
+          <button class="button primary compact" type="button" id="quickCreate"><span>＋</span> 快速新建</button>
+        </div>
+      </header>
+      <div class="page" id="pageRoot"></div>
+    </main>
+  </div>
+
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="customerDrawer" aria-hidden="true" aria-labelledby="drawerTitle">
+    <header class="drawer-head">
+      <div><span class="eyebrow">CUSTOMER 360</span><h2 id="drawerTitle">NordWerk GmbH</h2><p>德国 · 工业自动化设备</p></div>
+      <button class="icon-button" id="closeDrawer" type="button" aria-label="关闭详情" title="关闭详情">×</button>
+    </header>
+    <div class="drawer-body">
+      <div class="customer-score"><div><span>成交可能性</span><strong>82</strong><small>/ 100</small></div><div class="score-bars"><i></i><i></i><i></i><i></i><i></i></div><span class="badge success">高意向</span></div>
+      <div class="drawer-tabs" role="tablist"><button class="active" type="button">概览</button><button type="button">跟进记录</button><button type="button">商机</button><button type="button">文档</button></div>
+      <section class="drawer-section"><h3>关键联系人</h3><div class="contact-row"><span class="avatar coral">MK</span><div><b>Martin Keller</b><span>Head of Procurement</span><small>m.keller@nordwerk.example</small></div><button class="icon-button" type="button" title="发送邮件">↗</button></div></section>
+      <section class="drawer-section"><div class="section-title-row"><h3>AI 跟进建议</h3><span class="badge ai">✦ Agent</span></div><div class="ai-recommendation"><p>客户最近两次查看了伺服驱动产品资料，建议今天 15:00 前发送新版技术参数与交期说明。</p><button class="button secondary" type="button">生成跟进邮件</button></div></section>
+      <section class="drawer-section"><h3>近期动态</h3><ol class="timeline"><li><i class="success"></i><div><b>打开报价邮件</b><span>报价单 Q-2026-0712 已阅读 3 次</span><small>今天 09:42</small></div></li><li><i></i><div><b>视频会议纪要</b><span>确认样品规格与首批采购数量</span><small>7 月 24 日 16:30</small></div></li><li><i class="warning"></i><div><b>跟进任务即将到期</b><span>发送技术参数确认函</span><small>今天 15:00</small></div></li></ol></section>
+    </div>
+    <footer class="drawer-actions"><button class="button secondary" type="button">新增记录</button><button class="button primary" type="button">立即跟进</button></footer>
+  </aside>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite"></div>
+  <script src="./app.js"></script>
+</body>
+</html>
