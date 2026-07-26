@@ -13,6 +13,7 @@ import { recordProviderHttpResult } from "./provider-request-logging.js";
 const DEFAULT_TIMEOUT_MS = 12_000;
 const DEFAULT_MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const MAX_REDIRECTS = 3;
+const DEFAULT_USER_AGENT = "GlobalTW-CRM/1.0";
 const FORBIDDEN_REQUEST_HEADERS = [
   "connection",
   "content-length",
@@ -219,6 +220,9 @@ async function requestOnce(
     if (FORBIDDEN_REQUEST_HEADERS.some((header) => headers.has(header))) {
       throw policyError("数据源请求包含不允许覆盖的网络头");
     }
+    // Some compatible gateways reset Node.js TLS requests without a browser-like identity.
+    if (!headers.has("user-agent")) headers.set("user-agent", DEFAULT_USER_AGENT);
+    if (!headers.has("accept")) headers.set("accept", "application/json");
     headers.set("accept-encoding", "identity");
     if (body) headers.set("content-length", String(body.length));
     if (!providerHttpTestTransport) {
