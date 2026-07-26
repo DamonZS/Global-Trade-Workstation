@@ -1410,7 +1410,7 @@ interface LeadFinderLaunchResult extends ProspectRunDetailApiResponse {
 interface AiModelConfig {
   id: string;
   provider: string;
-  protocol: "openai-compatible" | "anthropic" | "gemini";
+  protocol: "openai" | "openai-compatible" | "anthropic" | "gemini";
   name: string;
   baseUrl: string;
   model: string;
@@ -2502,7 +2502,7 @@ const aiProviderPresets: Record<string, {
   model: string;
   name: string;
 }> = {
-  openai: { label: "OpenAI", protocol: "openai-compatible", baseUrl: "https://api.openai.com/v1", model: "gpt-4o-mini", name: "OpenAI 业务模型" },
+  openai: { label: "OpenAI", protocol: "openai", baseUrl: "https://api.openai.com/v1", model: "gpt-4o-mini", name: "OpenAI 业务模型" },
   anthropic: { label: "Claude", protocol: "anthropic", baseUrl: "https://api.anthropic.com/v1", model: "claude-3-5-sonnet-latest", name: "Claude 长文本模型" },
   gemini: { label: "Gemini", protocol: "gemini", baseUrl: "https://generativelanguage.googleapis.com/v1beta", model: "gemini-1.5-flash", name: "Gemini 国际化模型" },
   deepseek: { label: "DeepSeek", protocol: "openai-compatible", baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat", name: "DeepSeek 搜客解析模型" },

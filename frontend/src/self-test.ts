@@ -11,6 +11,7 @@ const productConfig = JSON.parse(readFileSync(new URL("../public/product-config.
 
 const required = [
   "login-screen",
+  "OpenAI 原生 Responses",
   "loginProductVersion",
   "previewCustomsButton",
   "customsPreviewPage",

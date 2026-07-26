@@ -9161,7 +9161,7 @@ app.post("/api/tools/ai-config", requireAuth, asyncRoute(async (req, res) => {
   const schema = z.object({
     id: z.string().min(1).max(64).optional(),
     provider: z.string().min(1).max(40).default("openai"),
-    protocol: z.enum(["openai-compatible", "anthropic", "gemini"]).default("openai-compatible"),
+    protocol: z.enum(["openai", "openai-compatible", "anthropic", "gemini"]).default("openai-compatible"),
     name: z.string().min(1).default("AI业务模型配置"),
     baseUrl: z.string().url(),
     model: z.string().min(1),

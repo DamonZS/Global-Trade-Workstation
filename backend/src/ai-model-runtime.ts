@@ -91,6 +91,47 @@ export async function callAiModel(
     AI_MODEL_TIMEOUT_MS
   );
   try {
+    if (protocol === "openai") {
+      const endpoint = modelEndpoint(endpointBase, "/responses");
+      const body: Record<string, unknown> = {
+        model: config.model,
+        instructions:
+          "??????? API?????????????????"
+          + "?????????????????? JSON.parse ???",
+        input: prompt.slice(0, maxInputChars),
+        max_output_tokens: 800
+      };
+      if (!reasoningModelWithoutTemperature(config.model)) {
+        body.temperature = config.temperature ?? 0.1;
+      }
+      const response = await request(endpoint, {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          authorization: `Bearer ${config.apiKey}`,
+          "content-type": "application/json"
+        },
+        body: JSON.stringify(body)
+      });
+      const data = await readAiJson<{
+        output_text?: string;
+        output?: Array<{
+          content?: Array<{ type?: string; text?: string }>;
+        }>;
+      }>(response);
+      const content = String(data.output_text || "").trim()
+        || data.output
+          ?.flatMap((item) => item.content || [])
+          .filter((item) => !item.type || item.type === "output_text")
+          .map((item) => item.text || "")
+          .join("\n")
+          .trim()
+        || "";
+      if (!content) {
+        throw aiResponseInvalid("OpenAI Responses API ?????????????? Responses ??");
+      }
+      return content;
+    }
     if (protocol === "anthropic") {
       const response = await request(modelEndpoint(endpointBase, "/messages"), {
         method: "POST",

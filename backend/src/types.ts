@@ -2922,7 +2922,7 @@ export interface LeadSourceConfig {
 export interface AiModelConfig {
   id: string;
   provider: string;
-  protocol: "openai-compatible" | "anthropic" | "gemini";
+  protocol: "openai" | "openai-compatible" | "anthropic" | "gemini";
   name: string;
   baseUrl: string;
   model: string;

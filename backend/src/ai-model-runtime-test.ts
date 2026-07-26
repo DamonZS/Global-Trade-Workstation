@@ -189,6 +189,55 @@ await callAiModel(
 assert.equal(reasoningBodies.length, 1);
 assert.equal("temperature" in reasoningBodies[0]!, false);
 
+const nativeRequests: Array<{ url: string; body: Record<string, unknown>; authorization: string }> = [];
+const nativeContent = await callAiModel(
+  config({
+    provider: "openai",
+    protocol: "openai",
+    baseUrl: "https://api.openai.com/v1",
+    model: "gpt-4.1-mini"
+  }),
+  "return native json",
+  4_000,
+  async (url, init) => {
+    const headers = new Headers(init?.headers);
+    nativeRequests.push({
+      url,
+      body: JSON.parse(String(init?.body || "{}")) as Record<string, unknown>,
+      authorization: headers.get("authorization") || ""
+    });
+    return new Response(JSON.stringify({
+      output: [{ content: [{ type: "output_text", text: "{\"ok\":true}" }] }]
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  }
+);
+assert.equal(nativeContent, "{\"ok\":true}");
+assert.deepEqual(nativeRequests, [{
+  url: "https://api.openai.com/v1/responses",
+  body: {
+    model: "gpt-4.1-mini",
+    instructions: "??????? API??????????????????????????????????? JSON.parse ???",
+    input: "return native json",
+    max_output_tokens: 800,
+    temperature: 0.1
+  },
+  authorization: "Bearer test-only-key"
+}]);
+
+const nativeFullEndpointContent = await callAiModel(
+  config({ protocol: "openai", baseUrl: "https://api.openai.com/v1/responses" }),
+  "return json",
+  4_000,
+  async (url) => {
+    assert.equal(url, "https://api.openai.com/v1/responses");
+    return new Response(JSON.stringify({ output_text: "{\"ok\":true}" }), {
+      status: 200,
+      headers: { "content-type": "application/json" }
+    });
+  }
+);
+assert.equal(nativeFullEndpointContent, "{\"ok\":true}");
+
 const runtimeProvider = createAiSearchProvider(config());
 assert.equal(runtimeProvider.adapterVersion, AI_SEARCH_ADAPTER_VERSION);
 assert.equal(runtimeProvider.contractVersion, "1.0");
@@ -325,6 +374,7 @@ console.log(JSON.stringify({
   sensitiveDetailRedacted: true,
   compatibilityRetry: true,
   reasoningModelCompatibility: true,
+  openAiNativeResponses: true,
   fullEndpointCompatibility: true,
   providerRuntimeReasonPreserved: true,
   invalidModelResponseClassified: true,
