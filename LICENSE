@@ -1,0 +1,92 @@
+Global Trade Workstation Source-Available License 1.0
+
+Copyright (c) 2026 DamonZS. All rights reserved.
+
+This license applies only to the original portions of Global Trade Workstation
+(the "Software") owned by DamonZS. Third-party components and portions derived
+from third-party projects remain subject to their respective licenses, as
+identified in NOTICE, THIRD_PARTY_NOTICES.md, and LICENSES/.
+
+1. Limited permission
+
+You may view, download, and run the unmodified Software solely for personal,
+non-commercial evaluation, learning, or internal testing.
+
+2. Commercial use prohibited
+
+Without the copyright holder's prior written permission, you may not use the
+Software, directly or indirectly, for any commercial purpose or financial
+gain. Prohibited activity includes, without limitation: selling or licensing
+the Software; charging for access, hosting, support, consulting, integration,
+or other services based on it; using it in revenue-generating operations; or
+using it to develop, promote, or operate a competing product or service.
+
+3. Modification and derivative works prohibited
+
+Without the copyright holder's prior written permission, you may not modify,
+adapt, translate, reverse engineer, create derivative works from, or otherwise
+alter the Software. You may not publish, distribute, sublicense, sell, lease,
+transfer, or make available the Software or any modified or derivative version.
+
+4. No removal of notices
+
+You may not remove or alter copyright, attribution, trademark, license, or
+other proprietary notices included with the Software.
+
+5. No implied rights
+
+No patent, trademark, trade name, logo, branding, or other right is granted
+except the limited copyright permission expressly stated in Section 1. All
+rights not expressly granted are reserved by the copyright holder.
+
+6. Written authorization
+
+Any commercial use, modification, derivative work, redistribution, deployment
+for third parties, or other use outside Section 1 requires a separate written
+license signed or expressly issued by DamonZS. Silence, repository access,
+issues, pull requests, or informal discussion do not constitute permission.
+
+7. Contributions
+
+Submitting a contribution does not grant permission to distribute a modified
+version. Unless a separate written agreement states otherwise, an accepted
+contribution may be incorporated into the Software under terms selected by the
+project owner, while the contributor retains rights they cannot lawfully
+assign or waive.
+
+8. Termination
+
+Your permission terminates automatically upon violation of this license. Upon
+termination, you must stop using the Software and delete all copies under your
+control, without limiting any other remedies available to the copyright holder.
+
+9. Disclaimer of warranty
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT. YOU ASSUME ALL RISK
+ARISING FROM USE OF THE SOFTWARE.
+
+10. Limitation of liability
+
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE COPYRIGHT HOLDER SHALL NOT BE
+LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM OR RELATED TO
+THE SOFTWARE OR ITS USE.
+
+11. Severability
+
+If any provision is held unenforceable, the remaining provisions remain in
+effect to the maximum extent permitted by law.
+
+This is a source-available license, not an Open Source Initiative approved
+open-source license. For permissions beyond this license, contact the project
+owner through https://github.com/DamonZS.
+
+中文摘要（仅供理解；如有歧义，以英文条款为准）
+
+本软件中由 DamonZS 拥有著作权的原创部分仅允许个人、非商业的查看、下载及
+原样运行，用于评估、学习或内部测试。未经著作权人事先书面授权，禁止任何
+直接或间接的商业使用、获利、销售、收费服务、托管、集成、竞品开发；禁止
+修改、魔改、翻译、反向工程、制作衍生作品；禁止发布、分发、转授权、出租、
+转让或提供原版及修改版。第三方代码仍适用其各自许可证。超出上述范围的任何
+使用必须取得 DamonZS 的单独书面许可。

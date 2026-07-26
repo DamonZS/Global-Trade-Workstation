@@ -1,0 +1,20 @@
+{
+  "name": "GlobalTW-crm",
+  "version": "0.1.0",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "scripts": {
+    "dev": "concurrently -k -n crm-api,crm-web,whatsapp \"npm run dev:mysql --workspace backend\" \"npm run dev --workspace frontend\" \"npm --prefix whatsapp-plugin run dev\"",
+    "dev:mysql": "concurrently -k -n crm-api,crm-web,whatsapp \"npm run dev:mysql --workspace backend\" \"npm run dev --workspace frontend\" \"npm --prefix whatsapp-plugin run dev\"",
+    "build": "npm run build --workspace backend && npm run build --workspace frontend && npm --prefix whatsapp-plugin run build",
+    "test": "npm run test --workspace backend && npm run test --workspace frontend && npm --prefix whatsapp-plugin test",
+    "test:e2e": "npm run test:e2e --workspace frontend"
+  },
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}

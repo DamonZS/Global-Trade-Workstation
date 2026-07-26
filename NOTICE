@@ -1,0 +1,17 @@
+Global Trade Workstation (GlobalTW CRM)
+Copyright 2026 DamonZS. All rights reserved.
+
+Original project code is made available under the Global Trade Workstation
+Source-Available License 1.0 in LICENSE. It prohibits commercial use,
+unauthorized modification, derivative works, and redistribution.
+The Communication plugin is a separate service and is distributed under the
+GNU General Public License, version 3.0, because its runtime dependency chain
+includes libsignal under GPL-3.0.
+
+This distribution includes third-party software. See THIRD_PARTY_NOTICES.md
+and LICENSES/ for attribution and license texts.
+
+WhatsApp is a trademark of WhatsApp LLC. GlobalTW CRM is not affiliated with,
+endorsed by, or sponsored by WhatsApp LLC or Meta Platforms, Inc. The Baileys
+channel uses WhatsApp Web protocols and is not the Meta WhatsApp Business
+Platform API.
