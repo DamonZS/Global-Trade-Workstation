@@ -1,0 +1,101 @@
+name: Build and deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            whatsapp-plugin/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          npm ci --no-audit --no-fund
+          npm ci --no-audit --no-fund --prefix whatsapp-plugin
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build production assets
+        run: npm run build
+
+      - name: Create release archive
+        id: release
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_id="${GITHUB_SHA:0:12}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          archive="global-trade-workstation-${release_id}.tar.gz"
+          tar -czf "$archive" \
+            --exclude=.git \
+            --exclude=.github \
+            --exclude='*/node_modules' \
+            --exclude='node_modules' \
+            --exclude='*.tsbuildinfo' \
+            --exclude='*/test-results' \
+            --exclude='*/playwright-report' \
+            .
+          checksum="$(sha256sum "$archive" | awk '{print $1}')"
+          echo "release_id=$release_id" >> "$GITHUB_OUTPUT"
+          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+          echo "checksum=$checksum" >> "$GITHUB_OUTPUT"
+
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
+
+      - name: Upload release
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          ARCHIVE: ${{ steps.release.outputs.archive }}
+        run: |
+          scp -P "$DEPLOY_PORT" -i ~/.ssh/deploy_key \
+            "$ARCHIVE" "$DEPLOY_USER@$DEPLOY_HOST:/var/lib/globaltw-deploy/incoming/$ARCHIVE"
+
+      - name: Activate release
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          ARCHIVE: ${{ steps.release.outputs.archive }}
+          RELEASE_ID: ${{ steps.release.outputs.release_id }}
+          CHECKSUM: ${{ steps.release.outputs.checksum }}
+        run: |
+          ssh -p "$DEPLOY_PORT" -i ~/.ssh/deploy_key \
+            "$DEPLOY_USER@$DEPLOY_HOST" \
+            sudo /usr/local/sbin/deploy-global-trade-workstation \
+              "/var/lib/globaltw-deploy/incoming/$ARCHIVE" \
+              "$RELEASE_ID" \
+              "$CHECKSUM"
+
