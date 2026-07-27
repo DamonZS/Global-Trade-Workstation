@@ -163,17 +163,35 @@ function redirectInit(status: number, init: RequestInit): RequestInit {
   };
 }
 
-async function withinDeadline<T>(operation: Promise<T>, timeoutMs: number) {
+function providerAbortError() {
+  const error = new Error("Provider request aborted");
+  error.name = "AbortError";
+  return error;
+}
+
+async function withinDeadline<T>(
+  operation: Promise<T>,
+  timeoutMs: number,
+  signal?: AbortSignal | null
+) {
+  if (signal?.aborted) throw providerAbortError();
   let timer: NodeJS.Timeout | undefined;
+  let abortHandler: (() => void) | undefined;
   try {
     return await Promise.race([
       operation,
       new Promise<never>((_resolve, reject) => {
         timer = setTimeout(() => reject(new Error("Provider request timeout")), timeoutMs);
+      }),
+      new Promise<never>((_resolve, reject) => {
+        if (!signal) return;
+        abortHandler = () => reject(providerAbortError());
+        signal.addEventListener("abort", abortHandler, { once: true });
       })
     ]);
   } finally {
     if (timer) clearTimeout(timer);
+    if (signal && abortHandler) signal.removeEventListener("abort", abortHandler);
   }
 }
 
@@ -226,7 +244,11 @@ async function requestOnce(
     headers.set("accept-encoding", "identity");
     if (body) headers.set("content-length", String(body.length));
     if (!providerHttpTestTransport) {
-      address = await withinDeadline(resolveAllowedAddress(url.hostname), remainingDeadlineMs(deadlineAt));
+      address = await withinDeadline(
+        resolveAllowedAddress(url.hostname),
+        remainingDeadlineMs(deadlineAt),
+        init.signal
+      );
     }
   } catch (error) {
     recordResult({ httpStatus: 0, responseSize: 0, errorCode: errorCode(error) });
@@ -240,10 +262,11 @@ async function requestOnce(
         method,
         headers,
         body: init.body
-      }), remainingDeadlineMs(deadlineAt));
+      }), remainingDeadlineMs(deadlineAt), init.signal);
       const responseBody = Buffer.from(await withinDeadline(
         response.arrayBuffer(),
-        remainingDeadlineMs(deadlineAt)
+        remainingDeadlineMs(deadlineAt),
+        init.signal
       ));
       if (responseBody.length > maxBytes) throw policyError("数据源响应超过允许大小");
       recordResult({

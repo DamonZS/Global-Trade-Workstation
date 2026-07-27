@@ -36,6 +36,191 @@ async function openView(page: import("@playwright/test").Page, view: string) {
   await expect(page.locator(`#${view}`)).toHaveClass(/active/);
 }
 
+async function openLeadAdvancedSettings(page: import("@playwright/test").Page) {
+  const details = page.locator("#leadAdvancedSettings");
+  const summary = details.locator(":scope > summary");
+  if ((await details.getAttribute("open")) === null) {
+    await summary.click();
+  }
+  await expect(details).toHaveAttribute("open", "");
+  await expect(summary).toHaveAttribute("aria-expanded", "true");
+}
+
+type LeadFinderRunMock = {
+  status: "succeeded" | "partial_success";
+  rawHits: number;
+  accepted: number;
+  rejected: number;
+  candidateIds: string[];
+  failAfterFirst?: string;
+  shards: Array<{
+    providerCode: string;
+    status: "succeeded" | "failed";
+    rawCount: number;
+    candidateCount: number;
+    failure?: {
+      code: string;
+      message: string;
+      retryable: boolean;
+      retryAfterAt: string;
+    };
+  }>;
+};
+
+async function mockLeadFinderCampaignRun(
+  page: import("@playwright/test").Page,
+  mock: LeadFinderRunMock
+) {
+  const suffix = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
+  const campaignId = `campaign_${suffix}`;
+  const strategyId = `strategy_${suffix}`;
+  const runId = `run_${suffix}`;
+  const campaign = { id: campaignId, name: "工业照明 · 德国 · 全部客户", status: "draft", currentVersion: 1, revision: 1 };
+  const draftStrategy = { id: strategyId, campaignId, campaignVersion: 1, name: "默认策略", status: "draft", revision: 1 };
+  const updatedStrategy = { ...draftStrategy, name: "工业照明 · 自动策略", revision: 2 };
+  const approvedStrategy = { ...updatedStrategy, status: "approved", revision: 3 };
+  let launchCount = 0;
+  const fulfillJson = (route: import("@playwright/test").Route, body: unknown, status = 200) => route.fulfill({
+    status,
+    contentType: "application/json",
+    body: JSON.stringify(body)
+  });
+
+  await page.route("**/api/prospect-campaigns", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await fulfillJson(route, { campaign });
+  });
+  await page.route("**/api/prospect-campaigns/*/strategies", (route) => fulfillJson(route, { strategies: [draftStrategy] }));
+  await page.route("**/api/prospect-strategies/*", async (route) => {
+    if (route.request().method() !== "PATCH") return route.continue();
+    await fulfillJson(route, { strategy: updatedStrategy });
+  });
+  await page.route("**/api/prospect-strategies/*/approve", (route) => fulfillJson(route, { strategy: approvedStrategy }));
+  await page.route("**/api/prospect-campaigns/*/activate", (route) => fulfillJson(route, {
+    campaign: { ...campaign, status: "active", revision: 2 }
+  }));
+  await page.route("**/api/prospect-strategies/*/runs", async (route) => {
+    launchCount += 1;
+    if (launchCount > 1 && mock.failAfterFirst) {
+      await fulfillJson(route, { message: mock.failAfterFirst }, 503);
+      return;
+    }
+    const now = new Date().toISOString();
+    const shards = mock.shards.map((shard, index) => ({
+      id: `${runId}:shard:${index + 1}`,
+      providerCode: shard.providerCode,
+      status: shard.status,
+      createdAt: now,
+      updatedAt: now
+    }));
+    const diagnosticsSources = mock.shards.map((shard, index) => ({
+      shardId: shards[index].id,
+      providerCode: shard.providerCode,
+      status: shard.status,
+      failure: shard.failure ? {
+        stage: "search",
+        errorCode: shard.failure.code,
+        errorMessage: shard.failure.message,
+        httpStatus: 429,
+        providerOutcomeCode: shard.failure.code,
+        retryable: shard.failure.retryable,
+        retryAfterAt: shard.failure.retryAfterAt,
+        occurredAt: now
+      } : null,
+      job: null,
+      checkpoint: null,
+      attempts: [],
+      requests: []
+    }));
+    await fulfillJson(route, {
+      run: {
+        id: runId,
+        campaignId,
+        campaignVersion: 1,
+        strategyId,
+        ownerId: "u_manager_alex",
+        status: mock.status,
+        revision: 1,
+        createdAt: now,
+        updatedAt: now,
+        executionSnapshot: {
+          campaign: {
+            id: campaignId,
+            name: campaign.name,
+            version: 1,
+            snapshot: {
+              goal: "开发德国工业照明客户",
+              products: ["industrial lighting"],
+              markets: ["Germany"],
+              customerTypes: ["*"],
+              applicationScenarios: ["industrial"],
+              exclusionRules: [],
+              sourceProviderIds: mock.shards.map((shard) => shard.providerCode)
+            }
+          },
+          resolvedQuery: {
+            positiveKeywords: ["industrial lighting"],
+            industryTerms: ["industrial"],
+            countries: ["Germany"],
+            customerTypes: ["*"],
+            exclusionKeywords: []
+          }
+        }
+      },
+      shards,
+      events: [{
+        id: `${runId}:completed`,
+        sequence: 1,
+        eventType: "completed",
+        actorId: "system",
+        fromStatus: "running",
+        toStatus: mock.status,
+        reason: mock.status === "partial_success" ? "部分来源完成" : "全部来源完成",
+        createdAt: now
+      }],
+      diagnostics: {
+        phases: [{ id: "clean", name: "清洗与身份归一", status: mock.status === "partial_success" ? "partial" : "succeeded", result: `${mock.accepted} 条进入候选池` }],
+        sources: diagnosticsSources,
+        cleaningReport: {
+          summary: {
+            providerRawCount: mock.rawHits,
+            providerInvalidCount: 0,
+            providerDuplicateCount: 0,
+            pipelineHitCount: mock.rawHits,
+            processedCount: mock.rawHits,
+            pendingCount: 0,
+            rejectedCount: mock.rejected,
+            suppressedCount: 0,
+            mergedCount: 0,
+            candidateCount: mock.accepted
+          },
+          stages: [],
+          reasons: [],
+          sources: mock.shards.map((shard) => ({
+            providerCode: shard.providerCode,
+            rawCount: shard.rawCount,
+            invalidCount: 0,
+            duplicateCount: 0,
+            processedCount: shard.rawCount,
+            rejectedCount: Math.max(0, shard.rawCount - shard.candidateCount),
+            candidateCount: shard.candidateCount
+          })),
+          records: []
+        },
+        summary: {
+          rawHits: mock.rawHits,
+          pages: mock.shards.length,
+          accepted: mock.accepted,
+          rejected: mock.rejected,
+          succeededSources: mock.shards.filter((shard) => shard.status === "succeeded").length,
+          failedSources: mock.shards.filter((shard) => shard.status === "failed").length,
+          candidateIds: mock.candidateIds
+        }
+      }
+    });
+  });
+}
+
 async function apiFromPage<T>(
   page: import("@playwright/test").Page,
   path: string,
@@ -184,7 +369,7 @@ test.describe("GlobalTW CRM prototype pages", () => {
     await expect(page.locator("#briefingAction")).toContainText("建议动作");
     await expect(page.locator("#briefingImpact")).toContainText("业务影响");
     const leadFunnel = page.locator("#dashboardLeadFunnel");
-    await expect(page.locator("#dashboard .section-title", { hasText: "线索漏斗" })).toContainText("进入、清洗与转化");
+    await expect(page.locator("#dashboard .section-title", { hasText: "线索漏斗" })).toContainText("线索漏斗");
     await expect(leadFunnel.locator(".lead-funnel-stage-row")).toHaveCount(5);
     await expect(leadFunnel.locator("[data-lead-funnel-chart] svg")).toBeVisible();
     await expect(leadFunnel).toContainText("待清洗");
@@ -238,7 +423,7 @@ test.describe("GlobalTW CRM prototype pages", () => {
     await expect(page.locator("#leads")).toHaveClass(/active/);
     await expect(page.locator("#leadStageChips .lead-chip.active")).toContainText("新线索");
     await openView(page, "dashboard");
-    await expect(page.locator("#dashboard .section-title", { hasText: "管道健康度" })).toContainText("真实商机阶段");
+    await expect(page.locator("#dashboard .section-title", { hasText: "管道健康度" }).locator("h2")).toContainText("管道健康度");
     await expect(page.locator("#dashboard .bars")).toContainText("单");
     await expect(page.locator("#dashboard .bars")).toContainText("$");
     const pipelineHealthRows = await page.locator("#dashboard .bars .bar-row").evaluateAll((rows) => rows.map((row) => {
@@ -260,7 +445,7 @@ test.describe("GlobalTW CRM prototype pages", () => {
     await expect(page.locator("#morningPanel")).not.toHaveClass(/active/);
     await page.locator("#morningViewButton").click();
     await expect(page.locator("#morningPanel")).toHaveClass(/active/);
-    await expect(page.locator("#morningSubtitle")).toContainText("今日晨会同步");
+    await expect(page.locator("#morningConclusion")).toContainText("先抢救逾期报价");
     await expect(page.locator("#morningRisk")).toContainText("$");
     await expect(page.locator("#dashboard-knowledge-panel")).toHaveCount(0);
     await expect(page.locator("#dashboard-exam-panel")).toHaveCount(0);
@@ -440,10 +625,10 @@ test.describe("GlobalTW CRM prototype pages", () => {
     rescheduledDue.setMinutes(rescheduledDue.getMinutes() + 30);
 
     await openView(page, "plan-growth");
-    await expect(page.locator("#plan-growth")).toContainText("Personal Execution Planner");
-    await expect(page.locator("#plan-growth .plan-hero")).toBeVisible();
-    await expect(page.locator("#plan-growth")).toContainText("目标客户池");
-    await expect(page.locator("#plan-growth")).toContainText("执行节奏建议");
+    await expect(page.locator("#plan-growth .page-head h1")).toHaveText("计划任务");
+    await expect(page.locator("#planTaskStats")).toBeVisible();
+    await expect(page.locator("#plan-growth")).toContainText("前置知识训练清单");
+    await expect(page.locator("#plan-growth")).toContainText("客户画像与搜索入口");
     await expect(page.locator("#plan-growth")).toContainText("英文话术与参数确认");
     await expect(page.locator("#knowledgeTemplateList")).toContainText("产品分类地图");
     await expect(page.locator("#executionTemplateList")).toContainText("第 1 天");
@@ -527,7 +712,8 @@ test.describe("GlobalTW CRM prototype pages", () => {
     await expect(page.locator(".toast").last()).toContainText("计划任务执行表已导出");
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.locator("#plan-growth .plan-hero")).toBeVisible();
+    await expect(page.locator("#planTaskStats")).toBeVisible();
+    await expect(page.locator("#plan-growth .plan-task-list")).toBeVisible();
     await expect(page.locator("#plan-growth .head-actions")).toBeVisible();
     const mobileLayout = await page.evaluate(() => {
       const taskList = document.querySelector<HTMLElement>("#plan-growth .plan-task-list");
@@ -645,13 +831,11 @@ test.describe("GlobalTW CRM prototype pages", () => {
     const whatsappAction = page.locator("#customerDetailPage [data-customer-contact='whatsapp']");
     const wechatAction = page.locator("#customerDetailPage [data-customer-contact='wechat']");
     await expect(whatsappAction).not.toHaveClass(/is-ready/);
-    await expect(whatsappAction).toContainText("去绑定");
+    await expect(whatsappAction).toContainText("WhatsApp · 未维护");
     await expect(wechatAction).not.toHaveClass(/is-ready/);
     await expect(wechatAction).toContainText("企业微信 · 待接入");
     await whatsappAction.click();
-    await expect(page.locator("#whatsapp")).toHaveClass(/active/);
-    await expect(page.locator("#waChatCol .wa-chat-title")).toContainText("Evergreen GmbH");
-    await page.locator("#topOpenTabs [data-tab-view='customer-detail']").click();
+    await expect(page.locator(".toast").last()).toContainText("该客户没有 WhatsApp 号码");
     await expect(page.locator("#customer-detail")).toHaveClass(/active/);
     await page.locator("#customerDetailPage [data-customer-page-back]").click();
     await expect(page.locator("#customers")).toHaveClass(/active/);
@@ -665,8 +849,31 @@ test.describe("GlobalTW CRM prototype pages", () => {
     await expect(page.locator("#customerDrawer")).toContainText("相关商机进展");
     await expect(page.locator("#customerDrawer")).toContainText("Nordic Tools 年度采购");
     await expect(page.locator("#customerDrawer")).toContainText("Shirley");
-    await page.locator("#customerDrawerClose").click();
+    const editCustomerDrawerButton = page.locator("#customerDrawer [data-edit-customer-drawer]");
+    await editCustomerDrawerButton.click();
+    await expect(page.locator("#appModal")).toHaveClass(/active/);
+    const customerModal = page.locator("#appModal .modal");
+    const modalCloseButton = customerModal.locator("[data-modal-close]").first();
+    const modalSaveButton = customerModal.locator("#saveCustomerButton");
+    await expect(modalCloseButton).toBeFocused();
+    expect(await customerModal.evaluate((modal) => modal.contains(document.activeElement))).toBe(true);
+
+    await modalSaveButton.focus();
+    await page.keyboard.press("Tab");
+    await expect(modalCloseButton).toBeFocused();
+    expect(await customerModal.evaluate((modal) => modal.contains(document.activeElement))).toBe(true);
+
+    await page.keyboard.press("Shift+Tab");
+    await expect(modalSaveButton).toBeFocused();
+    expect(await customerModal.evaluate((modal) => modal.contains(document.activeElement))).toBe(true);
+
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#appModal")).not.toHaveClass(/active/);
+    await expect(page.locator("#customerDrawer")).toHaveClass(/open/);
+    await expect(editCustomerDrawerButton).toBeFocused();
+    await page.keyboard.press("Escape");
     await expect(page.locator("#customerDrawer")).not.toHaveClass(/open/);
+    await expect(activeCustomerRow.locator(".customer-name")).toBeFocused();
 
     await page.locator("#customers .page-head .btn.primary").click();
     await page.locator("#customerCompanyInput").fill(company);
@@ -695,12 +902,16 @@ test.describe("GlobalTW CRM prototype pages", () => {
     await expect(page.locator("#customerDrawer")).toContainText("明天 18:00");
     await expect(page.locator("#customerDrawer")).toContainText("B · 重点");
     await expect(page.locator("#customerDrawer")).toContainText("66%");
+    await expect(page.locator("#customerDrawerClose")).toBeFocused();
+    await page.locator(".command input").focus();
+    await page.keyboard.press("Tab");
+    expect(await page.locator("#customerDrawer").evaluate((drawer) => drawer.contains(document.activeElement))).toBe(true);
 
     await page.locator("#customerDrawer [data-open-customer-page]").click();
     await expect(page.locator("#customer-detail")).toHaveClass(/active/);
     await expect(page.locator("#customerDetailPage")).toContainText("B · 重点");
     await expect(page.locator("#customerDetailPage")).toContainText("尚未成交");
-    await expect(page.locator("#customerDetailPage")).toContainText("健康度说明");
+    await expect(page.locator("#customerDetailPage .customer-page-summary")).toContainText("人工评分");
 
     const followContent = `确认参数与报价-${runId}`;
     await page.locator("#customerDetailPage [data-customer-page-follow]").first().click();
@@ -738,6 +949,7 @@ test.describe("GlobalTW CRM prototype pages", () => {
   });
 
   test("customer work queue is responsive and drawer does not block navigation", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 800 });
     await openView(page, "customers");
     await expect(page.locator("#customerSearchInput")).toBeVisible();
     await page.locator("#customerSearchInput").fill("Nordic Tools");
@@ -749,6 +961,16 @@ test.describe("GlobalTW CRM prototype pages", () => {
     await expect(page.locator("#customerDrawer")).toHaveClass(/open/);
     await openView(page, "pipeline");
     await expect(page.locator("#customerDrawer")).not.toHaveClass(/open/);
+
+    await openView(page, "customers");
+    const customerTable = page.locator("#customers .customer-desktop-table");
+    expect(await customerTable.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+    await expect(page.locator("#customers tbody tr").first().locator("[data-release-customer]")).toBeVisible();
+    expect((await page.locator("#customers tbody tr").first().locator("[data-release-customer]").boundingBox())?.height).toBeGreaterThan(31.5);
+    await customerTable.evaluate((element) => {
+      element.scrollLeft = element.scrollWidth;
+    });
+    await expect(page.locator("#customers tbody tr").first().locator("[data-release-customer]")).toBeVisible();
 
     await page.setViewportSize({ width: 390, height: 844 });
     await openView(page, "customers");
@@ -819,7 +1041,7 @@ test.describe("GlobalTW CRM prototype pages", () => {
     await page.locator('[data-map-market-country="德国"]').click();
     await expect(page.locator("#customerMapRegion")).toContainText("德国");
     await expect(page.locator("#customerMapRegion")).toContainText("Evergreen GmbH");
-    await page.locator('#customerMapRegion [data-map-customer-id]').first().click();
+    await page.locator('#customerMapRegion [data-map-customer-id]', { hasText: "Evergreen GmbH" }).click();
     await expect(page.locator("#customer-detail")).toHaveClass(/active/);
     await expect(page.locator("#customerDetailPage")).toContainText("Evergreen GmbH");
     await page.locator("#customerDetailPage [data-customer-page-back]").click();
@@ -1379,6 +1601,7 @@ test.describe("GlobalTW CRM prototype pages", () => {
     expect(run.createdCount).toBeGreaterThan(0);
     await page.reload();
     await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator('.nav button[data-view="reminders"]')).toBeVisible();
     await openView(page, "reminders");
     await expect(page.getByRole("tab", { name: "待执行提醒" })).toHaveClass(/active/);
     const card = page.locator("#reminders .reminder-task-card", { hasText: `移动提醒-${runId}` }).first();
@@ -1854,6 +2077,8 @@ test.describe("GlobalTW CRM prototype pages", () => {
     const providerBase = {
       tier: "free",
       category: "company",
+      accessMode: "api",
+      recommended: true,
       requiresKey: false,
       capabilities: ["company"],
       docsUrl: "",
@@ -1902,6 +2127,7 @@ test.describe("GlobalTW CRM prototype pages", () => {
     await page.reload();
     await expect(page.locator("body")).toHaveClass(/is-authenticated/);
     await openView(page, "lead-finder");
+    await openLeadAdvancedSettings(page);
 
     const aiChip = page.locator("[data-lead-provider='ai_search']");
     const disabledChip = page.locator("[data-lead-provider='gleif']");
@@ -1923,6 +2149,7 @@ test.describe("GlobalTW CRM prototype pages", () => {
     await expect(page.locator(".toast").last()).toContainText("启用模型");
 
     await openView(page, "lead-finder");
+    await openLeadAdvancedSettings(page);
     await readyChip.click();
     await expect(readyChip).not.toHaveClass(/active/);
     let searchRequests = 0;
@@ -1935,7 +2162,7 @@ test.describe("GlobalTW CRM prototype pages", () => {
     expect(searchRequests).toBe(0);
   });
 
-  test("lead finder shows net-new and repeated-search statistics", async ({ page }) => {
+  test("lead finder creates a campaign run and shows cleaning metrics", async ({ page }) => {
     await page.route("**/api/lead-finder/providers", async (route) => {
       await route.fulfill({
         status: 200,
@@ -1946,6 +2173,8 @@ test.describe("GlobalTW CRM prototype pages", () => {
             name: "GLEIF",
             tier: "free",
             category: "company",
+            accessMode: "api",
+            recommended: true,
             requiresKey: false,
             capabilities: ["company"],
             docsUrl: "",
@@ -1963,59 +2192,68 @@ test.describe("GlobalTW CRM prototype pages", () => {
         })
       });
     });
-    await page.route("**/api/lead-finder/search", async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          opportunities: [{
-            id: `lf_incremental_${runId}`,
-            company: "Incremental Evidence GmbH",
-            business: "Industrial lighting",
-            country: "德国",
-            website: "https://incremental-evidence.example",
-            contact: "待维护",
-            contactInfo: "",
-            description: "已知企业新增一条有效证据",
-            ownerId: "u_manager_alex",
-            teamId: "europe",
-            status: "preview",
-            createdAt: new Date().toISOString(),
-            parseMode: "rule",
-            source: "gleif",
-            sourceLabel: "GLEIF",
-            sourceEvidence: []
-          }],
-          sourceStats: [{ id: "gleif", name: "GLEIF", count: 2, status: "success" }],
-          incrementalStats: {
-            rawCount: 3,
-            returnedCount: 1,
-            deduplicatedCount: 1,
-            newCount: 0,
-            evidenceUpdatedCount: 1,
-            multiSourceMergedCount: 1,
-            unchangedCount: 1,
-            excludedCount: 0
-          },
-          skipped: [],
-          providersUsed: ["gleif"],
-          runId: `run_incremental_${runId}`
-        })
-      });
+    await mockLeadFinderCampaignRun(page, {
+      status: "succeeded",
+      rawHits: 3,
+      accepted: 1,
+      rejected: 2,
+      candidateIds: [`candidate_${runId}`],
+      shards: [{ providerCode: "gleif", status: "succeeded", rawCount: 3, candidateCount: 1 }]
     });
     await page.reload();
     await expect(page.locator("body")).toHaveClass(/is-authenticated/);
     await openView(page, "lead-finder");
-    await page.locator("#leadFinderUrlInput").fill("");
+    await openLeadAdvancedSettings(page);
+    await page.locator("#leadProductKeywords").fill("industrial lighting");
+    await page.locator("#leadCountries").fill("Germany");
     await page.locator("#leadFinderStartButton").click();
 
-    await expect(page.locator(".toast").last()).toContainText("本次命中 1 条：净新增 0 · 新证据 1 · 历史未变化 1 · 同批去重 1");
+    await expect(page.locator(".toast").last()).toContainText("获客任务已创建");
     const jobCard = page.locator("#leadFinderJobList .lead-job-card").first();
-    await expect(jobCard).toContainText("净新增 / 命中");
-    await expect(jobCard).toContainText("0 / 1");
+    await expect(jobCard).toContainText("已完成");
+    await expect(jobCard).toContainText("候选入池");
     await jobCard.locator("[data-lead-job-toggle]").click();
     await expect(jobCard).toContainText("原始命中 3 条");
-    await expect(jobCard).toContainText("多来源合并 1 条");
+    await expect(jobCard).toContainText("净新增 1 条");
+    await expect(jobCard).toContainText("已排除 2 条");
+    await expect(jobCard).toContainText("GLEIF");
+  });
+
+  test("mobile navigation keeps a programmatically opened secondary module visible", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => {
+      document.querySelector<HTMLButtonElement>('.nav button[data-view="settings"]')?.click();
+    });
+    await expect(page.locator("#settings")).toHaveClass(/active/);
+    await expect.poll(async () => page.locator('.nav button[data-view="settings"]').evaluate((button) => {
+      const item = button.getBoundingClientRect();
+      const sidebar = button.closest(".sidebar")?.getBoundingClientRect();
+      return Boolean(sidebar && item.left >= sidebar.left - 1 && item.right <= sidebar.right + 1);
+    })).toBe(true);
+    expect(await page.locator('.nav button[data-view="settings"] span').evaluate((label) => label.scrollWidth <= label.clientWidth)).toBe(true);
+  });
+
+  test("responsive navigation preserves desktop labels and restores expanded groups", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const sections = page.locator(".nav .nav-section");
+    const desktopOpenState = await sections.evaluateAll((items) => items.map((item) => (item as HTMLDetailsElement).open));
+    await expect(page.locator(".top-status")).toBeHidden();
+    expect((await page.locator(".command").boundingBox())?.width).toBeGreaterThanOrEqual(240);
+
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await expect(page.locator(".sidebar .brand div:last-child")).toBeVisible();
+    await expect(page.locator('.nav button[data-view="dashboard"] span')).toBeVisible();
+    await expect(page.locator(".nav .nav-section-title span").first()).toBeVisible();
+    expect((await page.locator(".sidebar").boundingBox())?.width).toBeGreaterThanOrEqual(200);
+    await expect(page.locator(".top-tabs")).toBeHidden();
+    await expect(page.locator(".user-identity")).toBeHidden();
+    expect((await page.locator(".command").boundingBox())?.width).toBeGreaterThanOrEqual(280);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(async () => sections.evaluateAll((items) => items.every((item) => (item as HTMLDetailsElement).open))).toBe(true);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect.poll(async () => sections.evaluateAll((items) => items.map((item) => (item as HTMLDetailsElement).open))).toEqual(desktopOpenState);
   });
 
   test("lead finder keeps long source labels inside their result column", async ({ page }) => {
@@ -2068,12 +2306,14 @@ test.describe("GlobalTW CRM prototype pages", () => {
     await expect(sourceTag).toHaveAttribute("title", "USAspending 联邦采购官方公开数据来源");
   });
 
-  test("lead finder keeps partial results and handles request failures locally", async ({ page }) => {
+  test("lead finder shows partial campaign results and handles launch failures locally", async ({ page }) => {
     const providers = ["gleif", "wikidata"].map((id) => ({
       id,
       name: id === "gleif" ? "GLEIF" : "Wikidata",
       tier: "free",
       category: "company",
+      accessMode: "api",
+      recommended: true,
       requiresKey: false,
       capabilities: ["company"],
       docsUrl: "",
@@ -2095,82 +2335,45 @@ test.describe("GlobalTW CRM prototype pages", () => {
         body: JSON.stringify({ providers })
       });
     });
-    let searchAttempt = 0;
-    await page.route("**/api/lead-finder/search", async (route) => {
-      searchAttempt += 1;
-      if (searchAttempt > 1) {
-        await route.fulfill({
-          status: 503,
-          contentType: "application/json",
-          body: JSON.stringify({ message: "服务暂时不可用，请稍后重试" })
-        });
-        return;
-      }
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          opportunities: [{
-            id: `lf_partial_${runId}`,
-            company: "Partial Result GmbH",
-            business: "Industrial lighting",
-            country: "德国",
-            website: "https://partial-result.example",
-            contact: "待维护",
-            contactInfo: "",
-            description: "来自成功来源的候选",
-            ownerId: "u_manager_alex",
-            teamId: "europe",
-            status: "preview",
-            createdAt: new Date().toISOString(),
-            parseMode: "rule",
-            source: "gleif",
-            sourceLabel: "GLEIF",
-            sourceEvidence: []
-          }],
-          sourceStats: [
-            { id: "gleif", name: "GLEIF", count: 1, status: "success" },
-            {
-              id: "wikidata",
-              name: "Wikidata",
-              count: 0,
-              status: "failed",
-              error: "请求频率过高",
-              errorCode: "PROVIDER_RATE_LIMITED",
-              retryable: true,
-              retryAfterAt: new Date(Date.now() + 60_000).toISOString()
-            }
-          ],
-          incrementalStats: {
-            rawCount: 1,
-            returnedCount: 1,
-            deduplicatedCount: 0,
-            newCount: 1,
-            evidenceUpdatedCount: 0,
-            multiSourceMergedCount: 0,
-            unchangedCount: 0,
-            excludedCount: 0
-          },
-          skipped: [],
-          providersUsed: ["gleif", "wikidata"],
-          runId: `run_partial_${runId}`
-        })
-      });
+    await mockLeadFinderCampaignRun(page, {
+      status: "partial_success",
+      rawHits: 1,
+      accepted: 1,
+      rejected: 0,
+      candidateIds: [`candidate_partial_${runId}`],
+      failAfterFirst: "服务暂时不可用，请稍后重试",
+      shards: [
+        { providerCode: "gleif", status: "succeeded", rawCount: 1, candidateCount: 1 },
+        {
+          providerCode: "wikidata",
+          status: "failed",
+          rawCount: 0,
+          candidateCount: 0,
+          failure: {
+            code: "PROVIDER_RATE_LIMITED",
+            message: "请求频率过高",
+            retryable: true,
+            retryAfterAt: new Date(Date.now() + 60_000).toISOString()
+          }
+        }
+      ]
     });
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
     await page.reload();
     await expect(page.locator("body")).toHaveClass(/is-authenticated/);
     await openView(page, "lead-finder");
+    await page.locator("#leadProductKeywords").fill("industrial lighting");
+    await page.locator("#leadCountries").fill("Germany");
     const startButton = page.locator("#leadFinderStartButton");
 
     await startButton.click();
-    await expect(page.locator(".toast").last()).toContainText("部分来源执行失败");
+    await expect(page.locator(".toast").last()).toContainText("获客任务已创建");
     let jobCard = page.locator("#leadFinderJobList .lead-job-card").first();
     await expect(jobCard).toContainText("部分完成");
     await jobCard.locator("[data-lead-job-toggle]").click();
     await expect(jobCard).toContainText("GLEIF");
-    await expect(jobCard).toContainText("1 条 · 执行成功");
+    await expect(jobCard).toContainText("执行完成");
     await expect(jobCard).toContainText("Wikidata");
     await expect(jobCard).toContainText("请求频率过高");
     await expect(jobCard).toContainText("后可重试");
@@ -2178,7 +2381,7 @@ test.describe("GlobalTW CRM prototype pages", () => {
     await startButton.click();
     await expect(page.locator(".toast").last()).toContainText("搜客任务失败：服务暂时不可用，请稍后重试");
     jobCard = page.locator("#leadFinderJobList .lead-job-card").first();
-    await expect(jobCard).toContainText("执行失败");
+    await expect(jobCard).toContainText("部分完成");
     await expect(startButton).toBeEnabled();
     expect(pageErrors).toEqual([]);
   });
@@ -2222,6 +2425,7 @@ test.describe("GlobalTW CRM prototype pages", () => {
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
     await openView(page, "lead-finder");
+    await openLeadAdvancedSettings(page);
     await page.locator("#leadFinderUrlInput").fill(`https://sync-failure-${runId}.example`);
     await page.locator("#leadFinderStartButton").click();
     const row = page.locator(`#leadFinderResultRows tr[data-lead-id="lf_sync_failure_${runId}"]`);
@@ -2233,7 +2437,7 @@ test.describe("GlobalTW CRM prototype pages", () => {
     await syncButton.click();
     await expect(page.locator(".toast").last()).toContainText("加入线索失败：线索服务暂时不可用");
     await expect(syncButton).toBeEnabled();
-    await expect(syncButton).toContainText("加入线索中心");
+    await expect(syncButton).toContainText("加入线索");
     expect(pageErrors).toEqual([]);
   });
 
@@ -2243,6 +2447,8 @@ test.describe("GlobalTW CRM prototype pages", () => {
       name: "Serper (Google)",
       tier: "byok_free",
       category: "web",
+      accessMode: "api",
+      recommended: true,
       requiresKey: true,
       capabilities: ["web"],
       docsUrl: "",
@@ -2287,6 +2493,7 @@ test.describe("GlobalTW CRM prototype pages", () => {
     await page.reload();
     await expect(page.locator("body")).toHaveClass(/is-authenticated/);
     await openView(page, "lead-finder");
+    await openLeadAdvancedSettings(page);
     await page.locator("#leadSourceCenterButton").click();
     const testButton = page.locator("[data-ls-test='serper']");
     await expect(testButton).toBeVisible();
@@ -2302,11 +2509,13 @@ test.describe("GlobalTW CRM prototype pages", () => {
     await openView(page, "lead-finder");
     await expect(page.locator("#lead-finder .page-head")).toContainText("自动获客");
     await expect(page.locator("#leadFinderSearchLinks a").first()).toContainText(/product supplier|OEM product/);
-    await expect(page.locator(".lead-advanced-settings")).toHaveAttribute("open", "");
+    await expect(page.locator("#leadAdvancedSettings")).not.toHaveAttribute("open", "");
+    await expect(page.locator("#leadAdvancedSettings > summary")).toHaveAttribute("aria-expanded", "false");
     await expect(page.locator(".lead-queue-panel")).toBeVisible();
     await expect(page.locator(".lead-queue-panel")).toContainText("自动更新");
     await expect(page.locator(".lead-support-panel")).not.toHaveAttribute("open", "");
 
+    await openLeadAdvancedSettings(page);
     await page.locator("#leadFinderUrlInput").fill(`https://example.org/${company}`);
     await page.route("**/api/tools/website-scrape/preview", async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 500));
@@ -2320,17 +2529,14 @@ test.describe("GlobalTW CRM prototype pages", () => {
     await expect(page.locator("#leadTaskDetailStatus")).toContainText(/进行中|已完成/);
     await expect(page.locator("#leadTaskStream")).toContainText("客户画像与检索条件已解析");
     await expect(page.locator("[data-lead-stream-mode='summary']")).toHaveClass(/active/);
-    await page.locator("[data-lead-stream-mode='verbose']").click();
-    await expect(page.locator("#leadTaskStream")).toHaveClass(/is-verbose/);
-    await expect(page.locator("#leadTaskStreamState")).toContainText("高速追踪");
-    await expect(page.locator("#leadTaskStream .task-run-log").nth(5)).toBeVisible({ timeout: 4_000 });
-    await expect(page.locator("#leadTaskStream")).toContainText(/读取任务运行修订|检查暂停与取消信号|同步本轮候选引用/);
-    await page.locator("[data-lead-stream-mode='summary']").click();
+    await expect(page.locator("[data-lead-stream-mode='verbose']")).toBeDisabled();
+    await expect(page.locator("#leadTaskStreamState")).toContainText("记录已归档");
+    expect(await page.locator("#leadTaskStream .task-run-log").count()).toBeGreaterThan(0);
     await expect(page.locator("#leadTaskStream")).not.toHaveClass(/is-verbose/);
     await expect(page.locator("#leadTaskStream")).toContainText("客户画像与检索条件已解析");
-    await expect(page.locator("#lead-task-detail")).toContainText("当前收获");
-    await expect(page.locator("#lead-task-detail")).toContainText("清洗与分流");
-    await expect(page.locator("#leadTaskCleaned")).toContainText("域名或企业身份重复");
+    await expect(page.locator("#lead-task-detail")).toContainText("来源返回");
+    await expect(page.locator("#lead-task-detail")).toContainText("清洗去向");
+    await expect(page.locator("#leadTaskCleaningReport")).toContainText("清洗流水尚未回传");
     await page.locator("#leadTaskDetailBack").click();
     await expect(page.locator("#lead-finder")).toHaveClass(/active/);
     await jobCard.locator("[data-lead-job-toggle]").click();
@@ -2359,11 +2565,10 @@ test.describe("GlobalTW CRM prototype pages", () => {
     await expect(page.locator("#leadFinderDetail")).toContainText("来源证据");
     await page.locator("#leadFinderDetailSaveButton").click();
     await expect(page.locator(".toast").last()).toContainText("核验资料已保存");
-    await page.locator("#leadFinderDetailMarkButton").click();
-    await expect(page.locator(".toast").last()).toContainText("标记为可联系");
+    await expect(page.locator("#leadFinderDetail")).toContainText("可联系");
     await page.locator("#leadFinderVerificationClose").click();
     await expect(page.locator("#leadFinderVerificationDrawer")).not.toHaveClass(/open/);
-    firstRow = page.locator(`#leadFinderResultRows tr[data-lead-id="${leadFinderCandidateId}"]`);
+    firstRow = page.locator("#leadFinderResultRows tr[data-lead-id]", { hasText: company }).first();
     await expect(firstRow.locator("[data-lead-select]")).toBeEnabled();
     await firstRow.locator("[data-lead-select]").check();
 
@@ -2403,7 +2608,7 @@ test.describe("GlobalTW CRM prototype pages", () => {
     await apiFromPage(page, "/api/tools/website-scrape/preview", {
       method: "POST",
       body: {
-        urls: Array.from({ length: 12 }, (_, index) => `https://example.net/pagination-${runId}-${index + 1}`),
+        urls: Array.from({ length: 12 }, (_, index) => `https://pagination-${runId}-${index + 1}.example.net`),
         useAi: false
       }
     });
@@ -2429,7 +2634,7 @@ test.describe("GlobalTW CRM prototype pages", () => {
       {
         method: "POST",
         body: {
-          urls: Array.from({ length: 12 }, (_, index) => `https://example.com/prospect-${runId}-${index + 1}`),
+          urls: Array.from({ length: 12 }, (_, index) => `https://prospect-${runId}-${index + 1}.example.com`),
           useAi: false
         }
       }
@@ -2443,7 +2648,7 @@ test.describe("GlobalTW CRM prototype pages", () => {
           company: `${prefix}-${String(index + 1).padStart(2, "0")}`,
           business: "工业产品分销",
           country: index % 2 ? "德国" : "波兰",
-          website: `https://example.com/prospect-${runId}-${index + 1}`,
+          website: `https://prospect-${runId}-${index + 1}.example.com`,
           contact: "待核验采购联系人",
           contactInfo: "待维护",
           description: "E2E 搜客清单核验流程"
@@ -2490,7 +2695,7 @@ test.describe("GlobalTW CRM prototype pages", () => {
     await page.locator("#prospectSearchInput").fill(firstCompany);
     await page.locator("#prospectListRows .prospect-item", { hasText: firstCompany }).locator("[data-prospect-open]").click();
     await expect(page.locator("#prospectDetail")).toContainText("待核验");
-    await expect(page.locator("#prospectTodoButton")).toHaveCount(0);
+    await expect(page.locator("#prospectTodoButton")).toBeVisible();
     await expect(page.locator("#prospectDetailSyncButton")).toBeVisible();
     await page.locator("#prospectMailWorkspace").locator("summary").click();
     await page.locator("#prospectGenerateMailButton").click();
@@ -2507,7 +2712,7 @@ test.describe("GlobalTW CRM prototype pages", () => {
     await expect(page.locator(".toast").last()).toContainText("已标记为可联系");
     await expect(page.locator("#prospectDetail")).toContainText("可联系");
     await expect(page.locator("#prospectDetailSyncButton")).toBeVisible();
-    await expect(page.locator("#prospectTodoButton")).toHaveCount(0);
+    await expect(page.locator("#prospectTodoButton")).toBeVisible();
 
     const secondId = previewResult.opportunities[1].id;
     await apiFromPage(page, `/api/prospect-list/${encodeURIComponent(secondId)}/details`, {
@@ -2563,6 +2768,103 @@ test.describe("GlobalTW CRM prototype pages", () => {
     await expect(page.locator("#prospectDetail")).toBeVisible();
   });
 
+  test("ai config test rejects an invalid new draft without sending a connection request", async ({ page }) => {
+    await openView(page, "ai-config");
+    await page.locator("#aiNewConfigButton").click();
+    await expect(page.locator("#gptConfigName")).toHaveValue("");
+    await expect(page.locator("#gptModelInput")).toHaveValue("");
+
+    let connectionTestRequests = 0;
+    await page.route("**/api/tools/ai-config/test", async (route) => {
+      connectionTestRequests += 1;
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: true, message: "unexpected connection test" })
+      });
+    });
+
+    const testButton = page.locator("#gptTestButton");
+    await testButton.click();
+    await expect(page.locator(".toast").last()).toContainText("请填写配置名称、Base URL 和模型名称");
+    await expect(testButton).toBeEnabled();
+    await expect(testButton).toHaveText("测试连接");
+    await expect(testButton).not.toHaveClass(/is-running/);
+    await expect(testButton).not.toHaveAttribute("aria-busy");
+    expect(connectionTestRequests).toBe(0);
+  });
+
+  test("ai config test aborts a hanging save on its shared timeout and restores the action", async ({ page }) => {
+    await openView(page, "ai-config");
+    await page.locator("#aiNewConfigButton").click();
+    await page.locator("#gptConfigName").fill(`超时恢复配置-${runId}`);
+    await page.locator("#gptModelInput").fill("gpt-4.1-mini");
+    await page.locator("#gptApiKeyInput").fill(`sk-timeout-${runId}`);
+
+    await page.evaluate(() => {
+      const nativeSetTimeout = window.setTimeout.bind(window);
+      const shortenedSetTimeout: typeof window.setTimeout = (handler, timeout, ...args) =>
+        nativeSetTimeout(handler, timeout === 35_000 ? 75 : timeout, ...args);
+      window.setTimeout = shortenedSetTimeout;
+    });
+
+    let markSaveStarted: () => void = () => undefined;
+    const saveStarted = new Promise<void>((resolve) => {
+      markSaveStarted = resolve;
+    });
+    let releaseHangingSave: () => void = () => undefined;
+    const hangingSaveGate = new Promise<void>((resolve) => {
+      releaseHangingSave = resolve;
+    });
+    let markSaveHandlerFinished: () => void = () => undefined;
+    const saveHandlerFinished = new Promise<void>((resolve) => {
+      markSaveHandlerFinished = resolve;
+    });
+    let saveWasStarted = false;
+    const hangingSaveHandler = async (route: import("@playwright/test").Route) => {
+      if (route.request().method() !== "POST") {
+        await route.continue();
+        return;
+      }
+      saveWasStarted = true;
+      markSaveStarted();
+      try {
+        await hangingSaveGate;
+        await route.abort("failed").catch(() => undefined);
+      } finally {
+        markSaveHandlerFinished();
+      }
+    };
+    await page.route("**/api/tools/ai-config", hangingSaveHandler);
+
+    let connectionTestRequests = 0;
+    await page.route("**/api/tools/ai-config/test", async (route) => {
+      connectionTestRequests += 1;
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: true, message: "unexpected connection test" })
+      });
+    });
+
+    const testButton = page.locator("#gptTestButton");
+    try {
+      await testButton.click();
+      await saveStarted;
+      await expect(testButton).toBeEnabled({ timeout: 2_000 });
+      await expect(testButton).toHaveText("测试连接");
+      await expect(testButton).not.toHaveClass(/is-running/);
+      await expect(testButton).not.toHaveAttribute("aria-busy");
+      await expect(page.locator("#gptConnectionBadge")).toContainText("测试超时");
+      await expect(page.locator("#gptConnectionTitle")).toContainText("AI 连接测试超时");
+      expect(connectionTestRequests).toBe(0);
+    } finally {
+      releaseHangingSave();
+      if (saveWasStarted) await saveHandlerFinished;
+      await page.unroute("**/api/tools/ai-config", hangingSaveHandler);
+    }
+  });
+
   test("ai config page saves GPT API key and tests connectivity", async ({ page }) => {
     await openView(page, "ai-config");
     await expect(page.locator("#ai-config .page-head")).toContainText("AI模型配置");
@@ -2583,55 +2885,35 @@ test.describe("GlobalTW CRM prototype pages", () => {
     await expect(page.locator("#gptConnectionBadge")).toContainText("连接失败");
     await expect(page.locator(".toast").last()).toContainText("AI 连接失败");
 
+    await page.route("**/api/tools/ai-config/test", (route) => route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ok: false,
+        message: "AI 连接测试超时：上游模型未在限定时间内响应",
+        errorCode: "PROVIDER_TIMEOUT",
+        timedOut: true
+      })
+    }));
+    await page.locator("#gptTestButton").click();
+    await expect(page.locator("#gptConnectionBadge")).toContainText("测试超时");
+    await expect(page.locator("#gptConnectionTitle")).toContainText("AI 连接测试超时");
+    await expect(page.locator("#gptConnectionText")).toContainText("上游模型未在限定时间内响应");
+    await expect(page.locator("#gptTestButton")).toBeEnabled();
+    await expect(page.locator("#gptTestButton")).not.toHaveClass(/is-running/);
+
     await page.locator("#topSearchInput").fill("gpt");
     await page.locator("#topSearchInput").press("Enter");
     await expect(page.locator("#ai-config")).toHaveClass(/active/);
   });
 
-  test("whatsapp workspace starts a customer conversation and records messages", async ({ page }) => {
-    const company = `WhatsApp Customer ${runId}`;
-    await apiFromPage(page, "/api/customers", {
-      method: "POST",
-      body: {
-        company,
-        country: "Singapore",
-        contact: "Alicia Tan",
-        stage: "询盘",
-        amount: 18000,
-        health: 80,
-        grade: "A"
-      }
-    });
-    await page.reload();
-    await expect(page.locator("body")).toHaveClass(/is-authenticated/);
-
+  test("communication workspace loads the embedded WhatsApp plugin", async ({ page }) => {
     await openView(page, "whatsapp");
-    await expect(page.locator("#whatsapp .wa-layout")).toBeVisible();
-    await expect(page.locator("#waChannelStatus")).toContainText(/人工同步|官方通道/);
-    await page.locator("#waNewChatButton").click();
-    await page.locator("#waCustomerPickerSearch").fill(company);
-    await page.locator(`[data-wa-pick-customer]`).filter({ hasText: company }).click();
-    await expect(page.locator("#waChatCol .wa-chat-title")).toContainText(company);
-    await expect(page.locator("#waInfoCol")).toContainText("人工同步");
-
-    await page.locator("#waBindPhone").fill("+6591234567");
-    await page.locator("#waBindName").fill("Alicia");
-    await page.locator("#waBindButton").click();
-    await expect(page.locator(".toast").last()).toContainText("WhatsApp 号码已绑定");
-    await page.locator("#waDirection").selectOption("outbound");
-    await page.locator("#waContentInput").fill("Thanks Alicia, the quotation is ready.");
-    await page.locator("#waSendButton").click();
-    await expect(page.locator("#waMessages .wa-msg.out").last()).toContainText("Thanks Alicia, the quotation is ready.");
-    await expect(page.locator("#waMessages .wa-msg.out").last()).toContainText("已记录");
-    await expect(page.locator("#waThreadList")).toContainText(company);
-
+    const frame = page.locator("#whatsapp .whatsapp-plugin-frame");
+    await expect(frame).toBeVisible();
+    await expect(frame).toHaveAttribute("src", /\/whatsapp-plugin\/\?embedded=1/);
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.locator("#whatsapp .wa-layout")).toHaveClass(/wa-mobile-chat-open/);
-    await page.locator("#waMobileInfoButton").click();
-    await expect(page.locator("#waInfoCol")).toHaveClass(/is-open/);
-    await page.locator("#waInfoCloseButton").click();
-    await page.locator("#waMobileBackButton").click();
-    await expect(page.locator("#waThreadList")).toBeVisible();
+    await expect(frame).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBeTruthy();
   });
 

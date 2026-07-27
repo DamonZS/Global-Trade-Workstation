@@ -13,6 +13,10 @@ dist/
 *.log
 coverage/
 .cache/
+.playwright-cli/
+output/
+test-results/
+frontend/test-results/
 
 # Database exports may contain customer, credential, or operational data.
 *.sql

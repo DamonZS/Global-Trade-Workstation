@@ -9,6 +9,7 @@ import { z } from "zod";
 import { AUTH_COOKIE_NAME, CSRF_COOKIE_NAME, canManageAccount, canManageAccounts, canManageRole, canSeeOwner, canSeePersonalData, canSeeTeam, createCsrfToken, csrfCookieOptions, hashPassword, publicUser, requireAuth, sessionCookieOptions, signToken, validateAuthSecurity, verifyPassword } from "./auth.js";
 import { assertAiBaseUrlAllowed } from "./ai-http-security.js";
 import {
+  AI_CONNECTION_TEST_TIMEOUT_MS,
   callAiModel,
   extractJsonObject
 } from "./ai-model-runtime.js";
@@ -9250,7 +9251,14 @@ app.post("/api/tools/ai-config/test", requireAuth, asyncRoute(async (req, res) =
   config.lastTestMessage = result.message;
   config.updatedAt = new Date().toISOString();
   await getStore().persist();
-  res.json({ ok: result.ok, message: result.message, config: publicAiConfig(config), configs: getAiConfigs(req.user!).map(publicAiConfig) });
+  res.json({
+    ok: result.ok,
+    message: result.message,
+    errorCode: result.errorCode,
+    timedOut: result.timedOut,
+    config: publicAiConfig(config),
+    configs: getAiConfigs(req.user!).map(publicAiConfig)
+  });
 }));
 
 const leadFinderSearchSchema = z.object({
@@ -12519,17 +12527,30 @@ function publicAiConfig(config: AiModelConfig) {
 
 async function testAiConfig(config: AiModelConfig) {
   try {
-    const content = await callAiModel(config, "只返回 JSON：{\"ok\":true}", 1200);
+    const content = await callAiModel(
+      config,
+      "只返回 JSON：{\"ok\":true}",
+      1200,
+      undefined,
+      AI_CONNECTION_TEST_TIMEOUT_MS
+    );
     const ok = /ok|true/i.test(content);
     return {
       ok,
-      message: ok ? `${providerLabel(config.provider)} 连接测试通过` : "模型已响应，但返回内容不符合测试格式"
+      message: ok ? `${providerLabel(config.provider)} 连接测试通过` : "模型已响应，但返回内容不符合测试格式",
+      errorCode: null,
+      timedOut: false
     };
   } catch (error) {
     const failure = providerErrorFromUnknown(error, "search");
+    const timedOut = failure.code === "PROVIDER_TIMEOUT";
     return {
       ok: false,
-      message: `AI 连接失败：${failure.publicMessage}`
+      message: timedOut
+        ? "AI 连接测试超时：上游模型未在限定时间内响应，请检查模型服务、网络或中转站状态"
+        : `AI 连接失败：${failure.publicMessage}`,
+      errorCode: failure.code,
+      timedOut
     };
   }
 }

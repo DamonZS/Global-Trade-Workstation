@@ -4,6 +4,7 @@ import { isLeadSourceExecutable, resolveLeadSearchSources } from "./lead-source-
 
 const prototype = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const apiLayer = readFileSync(new URL("./prototype-api.ts", import.meta.url), "utf8");
+const workstationUi = readFileSync(new URL("./workstation-ui.css", import.meta.url), "utf8");
 const productConfig = JSON.parse(readFileSync(new URL("../public/product-config.json", import.meta.url), "utf8")) as {
   productName?: string;
   version?: string;
@@ -141,6 +142,18 @@ assert.match(apiLayer, /agentPendingProgress\.push\(progress\)/, "Agent 规划�
 assert.match(apiLayer, /权限校验未通过：[\s\S]*接口参数或契约校验失败：[\s\S]*网络或上游服务调用失败：/, "Agent 失败链必须给出可读诊断");
 assert.equal(productConfig.productName, "GlobalTW CRM");
 assert.match(productConfig.version || "", /^\d+\.\d+(?:\.\d+)?$/);
+assert.match(prototype, /<link rel="stylesheet" href="\/src\/workstation-ui\.css">/);
+assert.doesNotMatch(prototype, /<input[^>]*id="loginEmail"[^>]*\bvalue=/);
+assert.doesNotMatch(prototype, /<input[^>]*id="loginPassword"[^>]*\bvalue=/);
+assert.match(prototype, /<details class="lead-advanced-settings" id="leadAdvancedSettings">/);
+assert.match(prototype, /id="leadFinderNetNew"/);
+assert.match(prototype, /id="leadFinderDedupRate"/);
+assert.match(prototype, /id="leadFinderCleaningState"/);
+assert.match(workstationUi, /--brand:\s*#0f62fe/i);
+assert.match(workstationUi, /@media \(prefers-reduced-motion:\s*reduce\)/);
+assert.match(apiLayer, /result\.timedOut\s*===\s*true/, "AI 连接测试必须识别服务端超时结果");
+assert.match(apiLayer, /result\.errorCode\s*===\s*"PROVIDER_TIMEOUT"/, "AI 连接测试必须兼容稳定超时错误码");
+assert.match(apiLayer, /timedOut\s*\?\s*"测试超时"/, "AI 连接测试必须显示明确的超时状态");
 
 assert.equal(isLeadSourceExecutable({ id: "ready", ready: true, enabled: true, accessMode: "api" }), true);
 assert.equal(isLeadSourceExecutable({ id: "disabled", ready: true, enabled: false, accessMode: "api" }), false);

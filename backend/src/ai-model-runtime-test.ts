@@ -5,6 +5,7 @@ import {
   extractJsonObject,
   readAiJson
 } from "./ai-model-runtime.js";
+import { createAiHttpClient } from "./ai-http-security.js";
 import {
   AI_SEARCH_ADAPTER_VERSION,
   createAiSearchProvider
@@ -237,6 +238,48 @@ const nativeFullEndpointContent = await callAiModel(
   }
 );
 assert.equal(nativeFullEndpointContent, "{\"ok\":true}");
+
+const timeoutStartedAt = Date.now();
+await assert.rejects(
+  callAiModel(
+    config(),
+    "timeout test",
+    4_000,
+    async (_url, init) => new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")), { once: true });
+    }),
+    8
+  ),
+  (error: unknown) => error instanceof DOMException && error.name === "AbortError"
+);
+assert.ok(Date.now() - timeoutStartedAt < 1_000);
+
+setProviderHttpTestTransport(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 180));
+  return new Response(JSON.stringify({ output_text: "{\"ok\":true}" }), {
+    status: 200,
+    headers: { "content-type": "application/json" }
+  });
+});
+try {
+  const controller = new AbortController();
+  const abortTimer = setTimeout(() => controller.abort(), 10);
+  const secureClientStartedAt = Date.now();
+  await assert.rejects(
+    createAiHttpClient("https://api.openai.com/v1").fetch(
+      "https://api.openai.com/v1/responses",
+      { method: "POST", signal: controller.signal }
+    ),
+    /aborted/i
+  );
+  clearTimeout(abortTimer);
+  assert.ok(
+    Date.now() - secureClientStartedAt < 140,
+    "secure AI HTTP client must stop before a non-cooperative transport completes"
+  );
+} finally {
+  setProviderHttpTestTransport(null);
+}
 
 const runtimeProvider = createAiSearchProvider(config());
 assert.equal(runtimeProvider.adapterVersion, AI_SEARCH_ADAPTER_VERSION);

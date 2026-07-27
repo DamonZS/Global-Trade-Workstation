@@ -15259,8 +15259,8 @@
         <span class="login-panel-status">安全工作区</span>
       </div>
       <p>登录后继续你的客户增长工作。</p>
-      <div class="login-field"><label>账号</label><input id="loginEmail" value="admin@GlobalTW.com" placeholder="请输入登录邮箱" autocomplete="username"></div>
-      <div class="login-field"><label>密码</label><input id="loginPassword" type="password" value="GlobalTW123" placeholder="请输入密码" autocomplete="current-password"></div>
+      <div class="login-field"><label>账号</label><input id="loginEmail" placeholder="请输入登录邮箱" autocomplete="username"></div>
+      <div class="login-field"><label>密码</label><input id="loginPassword" type="password" placeholder="请输入密码" autocomplete="current-password"></div>
       <button class="btn primary" id="loginButton">登录系统</button>
       <div class="login-product-version" id="loginProductVersion" aria-label="产品版本">GlobalTW CRM · 正在读取版本</div>
     </div>
@@ -15466,6 +15466,24 @@
               </div>
               <div class="lead-funnel" id="dashboardLeadFunnel" aria-live="polite"></div>
             </section>
+
+            <section class="panel section dashboard-agent-panel" aria-labelledby="dashboardAgentTitle">
+              <div class="section-head">
+                <div class="section-title"><span class="icon"><svg viewBox="0 0 24 24"><path d="M12 2v4"/><path d="M12 18v4"/><path d="M4.9 4.9l2.8 2.8"/><path d="M16.3 16.3l2.8 2.8"/><circle cx="12" cy="12" r="4"/></svg></span><div><h2 id="dashboardAgentTitle">Agent 动态</h2></div></div>
+                <button class="panel-link" type="button" data-top-view="ai-agent">详情</button>
+              </div>
+              <div class="dashboard-agent-state" id="dashboardAgentState" aria-live="polite">
+                <span class="agent-status-dot"></span>
+                <div><b id="dashboardAgentAction">Agent 待命</b><small id="dashboardAgentMeta">等待新的业务目标</small></div>
+              </div>
+              <div class="dashboard-agent-progress" aria-label="Agent 任务进度"><span><i id="dashboardAgentProgressBar"></i></span><b id="dashboardAgentProgressText">0%</b></div>
+              <div class="dashboard-agent-flow" aria-label="Agent 执行阶段"><span>理解目标</span><i></i><span>调用工具</span><i></i><span>交付结果</span></div>
+              <div class="dashboard-agent-actions">
+                <button class="btn primary" type="button" data-top-view="lead-finder">开始搜客</button>
+                <button class="btn" type="button" data-top-view="customers">跟进客户</button>
+                <button class="btn" type="button" data-top-view="customers">查看风险</button>
+              </div>
+            </section>
           </div>
 
           <div class="todo-board">
@@ -15597,10 +15615,10 @@
             <div class="head-actions"><button class="btn primary" id="leadFinderStartButton">开始搜客</button></div>
           </div>
 
-          <div class="lead-command-strip">
-            <div class="lead-command-item"><span>候选结果</span><b id="leadFinderTotalCount">0</b></div>
-            <div class="lead-command-item"><span>待确认</span><b id="leadFinderPendingCount">0</b></div>
-            <div class="lead-command-item"><span>已入线索</span><b id="leadFinderSyncedCount">0</b></div>
+          <div class="lead-command-strip" aria-label="获客业务摘要" aria-live="polite">
+            <div class="lead-command-item"><span>候选结果</span><b id="leadFinderTotalCount">0</b><small>净新增 · <strong id="leadFinderNetNew">暂无</strong></small></div>
+            <div class="lead-command-item"><span>待确认</span><b id="leadFinderPendingCount">0</b><small>去重率 · <strong id="leadFinderDedupRate">暂无</strong></small></div>
+            <div class="lead-command-item"><span>已入线索</span><b id="leadFinderSyncedCount">0</b><small>清洗 · <strong id="leadFinderCleaningState">待运行</strong></small></div>
             <div class="lead-command-item lead-parser-state"><span>当前归纳</span><b id="leadFinderAiState">规则</b><small id="leadFinderAiSub"></small></div>
           </div>
 
@@ -15652,8 +15670,9 @@
                 <div class="lead-field"><label>客户类型</label><select id="leadCustomerTypes"><option value="*" selected>全部客户类型</option><option>经销商 / Distributor</option><option>系统集成商 / System Integrator</option><option>OEM 设备厂</option><option>EPC 工程承包商</option><option>MRO 服务商</option><option>终端工厂</option></select></div>
                 <div class="lead-field"><label>排除词</label><input id="leadExcludeKeywords" placeholder="输入需要排除的关键词"></div>
               </div>
-              <details class="lead-advanced-settings" open>
-                <summary>高级设置</summary>
+              <details class="lead-advanced-settings" id="leadAdvancedSettings">
+                <summary aria-controls="leadAdvancedSettingsContent" aria-expanded="false">高级设置</summary>
+                <div class="lead-advanced-content" id="leadAdvancedSettingsContent">
                 <div class="lead-field lead-goal-field"><label>补充获客目标</label><textarea id="leadFinderGoalInput" placeholder="例如：优先寻找有水处理项目经验的德国分销商。"></textarea></div>
                 <div class="lead-field"><label>单次目标数量</label><select id="leadLimit"><option>10</option><option selected>20</option><option>30</option></select></div>
                 <div class="lead-source-box">
@@ -15691,6 +15710,7 @@
                   <button class="btn" id="leadSourceCenterButton" type="button">数据源中心</button>
                   <button class="btn" id="leadFinderAiConfigButton" type="button">AI配置</button>
                   <button class="btn" id="leadFinderExportButton" type="button">导出Excel</button>
+                </div>
                 </div>
               </details>
               <div class="lead-runbar">
@@ -15940,7 +15960,7 @@
               <button class="agent-new-conversation" id="agentNewPlanButton" type="button"><i>+</i><span>新对话</span></button>
               <div class="agent-chat-side-title">对话</div>
               <div class="agent-conversation-list" id="agentConversationList"><div class="agent-conversation-empty">暂无历史对话</div></div>
-              <details class="agent-more-tools">
+              <details class="agent-more-tools" open>
                 <summary>常用任务与能力</summary>
                 <div class="agent-model-state" id="agentModelStatus"><span class="badge amber">基础执行</span><span>正在读取模型状态</span></div>
                 <button class="agent-playbook-state" id="agentPlaybookStatus" type="button"><span>销售打法</span><b>尚未应用</b><small></small></button>
@@ -15965,7 +15985,7 @@
                 <textarea class="agent-goal" id="agentGoalInput" placeholder="告诉我你最终想完成什么"></textarea>
                 <button class="btn primary" id="agentPlanButton" type="button">发送</button>
               </div>
-              <details class="agent-action-drawer">
+              <details class="agent-action-drawer" open>
                 <summary><span>行动详情</span><span id="agentBackgroundStatus">队列已就绪</span></summary>
                 <div class="agent-chat-inspector">
                   <div class="agent-plan-head"><div><h2>任务执行</h2></div><div class="head-actions"><button class="btn" id="agentApproveAllButton" type="button" hidden>批准全部外部动作</button></div></div>
@@ -16796,13 +16816,13 @@
               <div class="customer-filter-row customer-view-filter">
                 <input id="customerSearchInput" placeholder="搜索客户、联系人、国家或负责人" aria-label="搜索客户">
                 <select id="customerQueueFilter" aria-label="客户工作队列"><option value="all">全部客户</option><option value="overdue">提醒已逾期</option><option value="no-activity">暂无跟进记录</option><option value="no-deal">暂无活跃商机</option></select>
-                <button class="btn" id="customerFilterReset">重置</button>
+                <button class="btn" id="customerFilterReset" type="button" hidden>重置</button>
               </div>
               <div class="panel section customer-list-workspace" id="customerListWorkspace">
                 <div class="toolbar" id="customerBulkToolbar"></div>
                 <div class="table-wrap customer-desktop-table">
                   <table>
-                    <thead><tr><th style="width:34px">选</th><th>客户</th><th>活跃商机</th><th>健康度</th><th>客户价值</th><th>跟进节奏</th><th>通讯接入</th><th>操作</th></tr></thead>
+                    <thead><tr><th>选</th><th>客户</th><th>活跃商机</th><th>健康度</th><th>客户价值</th><th>跟进节奏</th><th>通讯接入</th><th>操作</th></tr></thead>
                     <tbody></tbody>
                   </table>
                 </div>
@@ -16820,7 +16840,7 @@
             </div>
           </div>
           <div class="customer-drawer-backdrop" id="customerDrawerBackdrop"></div>
-          <aside class="panel drawer" id="customerDrawer" aria-label="客户详情"></aside>
+          <aside class="panel drawer" id="customerDrawer" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="customerDrawerTitle" tabindex="-1"></aside>
         </div>
 
         <div class="view" id="customer-detail">
@@ -17832,6 +17852,7 @@
     </main>
   </div>
 
+  <link rel="stylesheet" href="/src/workstation-ui.css">
   <script>
     const navButtons = [...document.querySelectorAll(".nav button")];
     const views = [...document.querySelectorAll(".view")];

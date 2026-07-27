@@ -48,7 +48,7 @@ test.describe("customer WhatsApp and public pool", () => {
     const leadCompany = `No WhatsApp Lead ${suffix}`;
     await apiFromPage(page, "/api/customers", "POST", {
       company: customerCompany,
-      country: "Germany",
+      country: "Austria",
       contact: "Buyer Without Number",
       stage: "询盘",
       amount: 0,
@@ -58,7 +58,7 @@ test.describe("customer WhatsApp and public pool", () => {
     await apiFromPage(page, "/api/leads", "POST", {
       company: leadCompany,
       contact: "Lead Without Number",
-      country: "Germany",
+      country: "Austria",
       email: "",
       phone: "",
       source: "手动录入",
@@ -88,6 +88,7 @@ test.describe("customer WhatsApp and public pool", () => {
       company,
       country: "China",
       contact: "Kevin +8618163201984",
+      whatsapp: "+8618163201984",
       stage: "询盘",
       amount: 0,
       health: 72,

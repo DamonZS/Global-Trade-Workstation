@@ -207,7 +207,24 @@ try {
   if (storedAiFailure.includes(geminiSecret) || storedAiFailure.includes("?key=")) {
     throw new Error("AI connection error persistence leaked a credential");
   }
+
+  setProviderHttpTestTransport(async () => {
+    throw new DOMException("Provider request aborted", "AbortError");
+  });
+  const aiConnectionTimeout = await request("/api/tools/ai-config/test", {
+    method: "POST",
+    headers: bearer(shirley.json.token),
+    body: JSON.stringify({ id: secureAiConfig.json.config.id })
+  });
+  setProviderHttpTestTransport(null);
+  if (!aiConnectionTimeout.response.ok
+    || aiConnectionTimeout.json.ok !== false
+    || aiConnectionTimeout.json.errorCode !== "PROVIDER_TIMEOUT"
+    || aiConnectionTimeout.json.timedOut !== true) {
+    throw new Error("AI connection timeout must return a stable API contract");
+  }
   results.aiTransportProtected = true;
+  results.aiTimeoutClassified = true;
 
   const docsWithoutLogin = await request("/api/docs/openapi.json");
   await expectStatus("API docs without login", docsWithoutLogin.response.status, 401);

@@ -2422,6 +2422,8 @@ let leadTaskVerboseSequence = 0;
 let prospectFeedbackLoading = false;
 let prospectFeedbackLoadedAt = 0;
 let customerClockTimer = 0;
+let customerDrawerReturnFocus: HTMLElement | null = null;
+let modalReturnFocus: HTMLElement | null = null;
 let backgroundResearchSubject: { entityType: BackgroundResearchEntity; entityId: string; company: string; backView: string } | null = null;
 let backgroundResearchResult: BackgroundResearch | null = null;
 let backgroundResearchLoading = false;
@@ -4028,6 +4030,7 @@ function renderAgent(run = state.agentRun) {
     qsa<HTMLButtonElement>("[data-agent-run-id]", history).forEach((button) => button.addEventListener("click", () => void loadAgentRun(button.dataset.agentRunId || "")));
   }
   run?.steps.forEach(applyAgentUiAction);
+  renderDashboardAgent(run);
   syncAgentRunPolling(run);
 }
 
@@ -4571,9 +4574,9 @@ function ensureUiLayer() {
   }
   if (!qs("#appModal")) {
     document.body.insertAdjacentHTML("beforeend", `
-      <div class="modal-backdrop" id="appModal" role="dialog" aria-modal="true">
-        <div class="modal">
-          <div class="modal-head"><h2 id="modalTitle">操作</h2><button class="btn icon-only" data-modal-close title="关闭">×</button></div>
+      <div class="modal-backdrop" id="appModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal" tabindex="-1">
+          <div class="modal-head"><h2 id="modalTitle">操作</h2><button type="button" class="btn icon-only" data-modal-close title="关闭" aria-label="关闭">×</button></div>
           <div class="modal-body" id="modalBody"></div>
           <div class="modal-foot" id="modalFoot"></div>
         </div>
@@ -4593,18 +4596,61 @@ function toast(message: string, type: "ok" | "error" = "ok") {
   window.setTimeout(() => item.remove(), 2600);
 }
 
+function visibleFocusableElements(container: ParentNode) {
+  return qsa<HTMLElement>("button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])", container)
+    .filter((element) => element.getClientRects().length > 0);
+}
+
+function trapTabFocus(event: KeyboardEvent, container: HTMLElement) {
+  if (event.key !== "Tab") return;
+  const focusable = visibleFocusableElements(container);
+  if (!focusable.length) {
+    event.preventDefault();
+    container.focus();
+    return;
+  }
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (!container.contains(document.activeElement)) {
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
+  } else if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
 function openModal(title: string, body: string, foot: string) {
   ensureUiLayer();
+  const modalLayer = qs<HTMLElement>("#appModal")!;
+  if (!modalLayer.classList.contains("active")) {
+    modalReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }
   qs<HTMLElement>("#appModal .modal")?.classList.remove("customs-workspace-modal", "agent-memory-modal", "agent-knowledge-modal");
   qs("#modalTitle")!.textContent = title;
   qs("#modalBody")!.innerHTML = body;
   qs("#modalFoot")!.innerHTML = foot;
-  qsa("[data-modal-close]", qs("#appModal")!).forEach((node) => node.addEventListener("click", closeModal));
-  qs("#appModal")!.classList.add("active");
+  qsa("[data-modal-close]", modalLayer).forEach((node) => node.addEventListener("click", closeModal));
+  modalLayer.classList.add("active");
+  window.requestAnimationFrame(() => {
+    const modal = qs<HTMLElement>(".modal", modalLayer);
+    const focusTarget = qs<HTMLElement>("[autofocus]", modal || undefined)
+      || visibleFocusableElements(modalLayer)[0]
+      || modal;
+    focusTarget?.focus();
+  });
 }
 
 function closeModal() {
   qs("#appModal")?.classList.remove("active");
+  const returnFocus = modalReturnFocus;
+  modalReturnFocus = null;
+  if (returnFocus?.isConnected && returnFocus.getClientRects().length > 0) {
+    window.requestAnimationFrame(() => returnFocus.focus());
+  }
 }
 
 async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -5205,6 +5251,7 @@ function renderDashboard(summary: DashboardSummary, todos: Todo[], customers: Cu
   renderTodos(todos);
   updateTodoChips(todos);
   renderDashboardControls();
+  renderDashboardAgent(state.agentRun);
   renderMorningPanel(summary);
 }
 
@@ -5235,16 +5282,38 @@ function renderDashboardControls() {
   }
 }
 
+function renderDashboardAgent(run = state.agentRun) {
+  const container = qs<HTMLElement>("#dashboardAgentState");
+  const action = qs<HTMLElement>("#dashboardAgentAction");
+  const meta = qs<HTMLElement>("#dashboardAgentMeta");
+  const progressBar = qs<HTMLElement>("#dashboardAgentProgressBar");
+  const progressText = qs<HTMLElement>("#dashboardAgentProgressText");
+  if (!container || !action || !meta || !progressBar || !progressText) return;
+  const expired = Boolean(run && new Date(run.expiresAt).getTime() <= Date.now());
+  const active = Boolean(run && !expired && ["planning", "awaiting_confirmation", "running", "paused", "waiting_user"].includes(run.status));
+  const failed = Boolean(run && (expired || ["failed", "cancelled"].includes(run.status)));
+  const completed = run?.steps.filter((step) => step.status === "done").length || 0;
+  const progress = run
+    ? Math.max(0, Math.min(100, Math.round(run.progress || (run.steps.length ? completed / run.steps.length * 100 : 0))))
+    : 0;
+  container.classList.toggle("is-active", active);
+  container.classList.toggle("is-failed", failed);
+  action.textContent = run?.currentAction || run?.summary || "Agent 待命";
+  meta.textContent = run
+    ? `${agentRunStatusLabel(expired ? "expired" : run.status)} · ${completed} / ${run.steps.length} 步`
+    : "等待新的业务目标";
+  progressBar.style.width = `${progress}%`;
+  progressText.textContent = `${progress}%`;
+}
+
 function renderMorningPanel(summary: DashboardSummary) {
   const panel = qs<HTMLElement>("#morningPanel");
   panel?.classList.toggle("active", state.morningView);
   if (!panel) return;
-  const subtitle = qs<HTMLElement>("#morningSubtitle");
   const conclusion = qs<HTMLElement>("#morningConclusion");
   const risk = qs<HTMLElement>("#morningRisk");
   const collab = qs<HTMLElement>("#morningCollab");
   const action = qs<HTMLElement>("#morningAction");
-  if (subtitle) subtitle.textContent = "今日晨会同步：风险、成交、协同和下一步动作。";
   if (conclusion) conclusion.textContent = "先抢救逾期报价";
   if (risk) risk.textContent = money(summary.briefing.riskAmount);
   if (collab) collab.textContent = `${summary.metrics.overdueTodos} 项`;
@@ -7045,6 +7114,8 @@ function renderCustomers(customers: Customer[]) {
   if (!tbody) return;
   const visibleCustomers = filteredCustomers(customers);
   const mapActive = state.customerViewMode === "map";
+  const resetButton = qs<HTMLButtonElement>("#customerFilterReset");
+  if (resetButton) resetButton.hidden = !state.customerSearch.trim() && state.customerQueueFilter === "all";
   qs<HTMLElement>("#customerListWorkspace")?.classList.toggle("is-hidden", mapActive);
   qs<HTMLElement>("#customerMapWorkspace")?.classList.toggle("is-hidden", !mapActive);
   qsa<HTMLButtonElement>("[data-customer-view-mode]", qs("#customers")!).forEach((button) => {
@@ -7327,7 +7398,7 @@ function renderCustomerMapRegion(region: CustomerMapRegion | null, customers: Cu
       const country = customerMapCountryLabel(customer.country) || "未知";
       groups.set(country, (groups.get(country) || 0) + 1);
       return groups;
-    }, new Map<string, number>()).entries()).sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0], "zh-CN")).slice(0, 6);
+    }, new Map<string, number>()).entries()).sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0], "zh-CN"));
     panel.innerHTML = `
       <div class="customer-map-region-head">
         <div><span>GLOBAL PORTFOLIO</span><h2>全球客户</h2></div>
@@ -7352,7 +7423,7 @@ function renderCustomerMapRegion(region: CustomerMapRegion | null, customers: Cu
   const regionCustomers = region.customers
     .map((item) => state.customers.find((customer) => customer.id === item.id))
     .filter((item): item is Customer => Boolean(item));
-  const displayName = region.id === "156" ? "中国" : customerMapCountryLabel(regionCustomers[0]?.country || region.name);
+  const displayName = region.id === "156" ? "中国" : customerMapCountryLabel(region.name);
   const total = regionCustomers.reduce((sum, customer) => sum + Number(customer.pipelineAmount || customer.amount || 0), 0);
   panel.innerHTML = `
     <div class="customer-map-region-head">
@@ -8150,9 +8221,10 @@ function renderCustomerDrawer(customer?: Customer) {
   const activeDealCount = customer.activeDealCount || 0;
   drawer.innerHTML = `
     <div class="drawer-head">
-      <div><h2>${escapeHtml(customer.company)}</h2><p>${escapeHtml(customer.country)} · ${escapeHtml(customer.contact)} · ${escapeHtml(customer.ownerName || "未分配")} · ${escapeHtml(pipelineStage)}</p></div>
+      <div><h2 id="customerDrawerTitle">${escapeHtml(customer.company)}</h2><p>${escapeHtml(customer.country)} · ${escapeHtml(customer.contact)} · ${escapeHtml(customer.ownerName || "未分配")} · ${escapeHtml(pipelineStage)}</p></div>
       <div class="inline-actions">${customer.nextReminder.includes("逾期") ? badge("报价未回复", "red") : badge("跟进中", "green")}<button class="btn" type="button" data-open-customer-page>客户全景</button><button class="btn icon-only" id="customerDrawerClose" title="关闭" aria-label="关闭客户详情">×</button></div>
     </div>
+    <div class="customer-drawer-scroll">
     <section class="customer-time-card" aria-label="客户世界时间">
       <div>
         <span>客户世界时间</span>
@@ -8179,7 +8251,6 @@ function renderCustomerDrawer(customer?: Customer) {
       <div class="info"><span>WhatsApp</span><b>${escapeHtml(customerContactDetails(customer).whatsapp || "待维护")}</b></div>
       <div class="info"><span>企业微信</span><b>待接入</b></div>
     </div>
-    <div class="inline-actions"><button class="btn" data-customer-whatsapp-drawer>WhatsApp</button><button class="btn primary ai-entry-button" data-customer-research>${researchButtonIcon()}AI 背调</button><button class="btn" data-customer-email>写开发信</button><button class="btn" data-add-follow>新增跟进记录</button><button class="btn" data-edit-customer-drawer>编辑客户</button><button class="btn" data-customer-release-drawer>放入公池</button></div>
     ${renderCustomerIntelligence(customer)}
     <section class="customer-doc-info">
       <div class="customer-deals-head"><h3>单据基础信息</h3><button class="btn" data-edit-customer-document-info>维护信息</button></div>
@@ -8196,6 +8267,8 @@ function renderCustomerDrawer(customer?: Customer) {
       ${(customer.activities || []).length ? (customer.activities || []).map((activity) => `<div class="timeline-item"><b>${escapeHtml(customerActivityLabel(activity.type))}</b><span>${escapeHtml(activity.content)}</span><small>${escapeHtml(activity.operatorName || "未知操作人")} · ${escapeHtml(formatDateTime(activity.createdAt))}${activity.nextReminder ? ` · 下次：${escapeHtml(activity.nextReminder)}` : ""}</small></div>`).join("") : `<div class="timeline-item"><b>暂无跟进记录</b></div>`}
     </div>
     ${renderCustomerDealProgress(customer)}
+    </div>
+    <div class="customer-drawer-actions drawer-actions"><button class="btn" data-customer-whatsapp-drawer>WhatsApp</button><button class="btn primary ai-entry-button" data-customer-research>${researchButtonIcon()}AI 背调</button><button class="btn" data-customer-email>写开发信</button><button class="btn" data-add-follow>新增跟进</button><button class="btn" data-edit-customer-drawer>编辑客户</button><button class="btn" data-customer-release-drawer>放入公池</button></div>
   `;
   if (customerClockTimer) window.clearInterval(customerClockTimer);
   renderCustomerWorldClock(customer);
@@ -8342,16 +8415,54 @@ function customerActivityLabel(type: string) {
 }
 
 function openCustomerDrawer() {
-  qs("#customerDrawer")?.classList.add("open");
+  const drawer = qs<HTMLElement>("#customerDrawer");
+  if (!drawer?.classList.contains("open")) {
+    customerDrawerReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }
+  drawer?.classList.add("open");
+  drawer?.setAttribute("aria-hidden", "false");
   qs("#customerDrawerBackdrop")?.classList.add("active");
   document.body.classList.add("customer-drawer-open");
+  window.requestAnimationFrame(() => qs<HTMLButtonElement>("#customerDrawerClose", drawer || undefined)?.focus());
 }
 
 function closeCustomerDrawer() {
-  qs("#customerDrawer")?.classList.remove("open");
+  const drawer = qs<HTMLElement>("#customerDrawer");
+  drawer?.classList.remove("open");
+  drawer?.setAttribute("aria-hidden", "true");
   qs("#customerDrawerBackdrop")?.classList.remove("active");
   document.body.classList.remove("customer-drawer-open");
   if (customerClockTimer) window.clearInterval(customerClockTimer);
+  const returnFocus = customerDrawerReturnFocus;
+  customerDrawerReturnFocus = null;
+  const selectedCustomerButton = state.selectedCustomerId
+    ? qs<HTMLElement>(`#customers [data-open-customer="${CSS.escape(state.selectedCustomerId)}"]`)
+    : null;
+  const focusTarget = returnFocus?.isConnected && returnFocus.getClientRects().length > 0
+    ? returnFocus
+    : selectedCustomerButton || qs<HTMLElement>(".sidebar button.active");
+  if (focusTarget) window.requestAnimationFrame(() => focusTarget.focus());
+}
+
+function handleOverlayKeydown(event: KeyboardEvent) {
+  const modal = qs<HTMLElement>("#appModal.active .modal");
+  if (modal) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeModal();
+    } else {
+      trapTabFocus(event, modal);
+    }
+    return;
+  }
+  const drawer = qs<HTMLElement>("#customerDrawer.open");
+  if (!drawer) return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closeCustomerDrawer();
+    return;
+  }
+  trapTabFocus(event, drawer);
 }
 
 function countryFlag(country: string) {
@@ -14425,18 +14536,18 @@ async function toggleAiConfigEnabled(button?: HTMLButtonElement) {
   await saveAiConfig(button);
 }
 
-async function saveAiConfig(button?: HTMLButtonElement, options: { silent?: boolean } = {}) {
+async function saveAiConfig(button?: HTMLButtonElement, options: { silent?: boolean; signal?: AbortSignal; refreshProviders?: boolean } = {}) {
   const originalText = button?.textContent || "";
   const payload = collectAiConfigPayload();
   const selected = state.aiConfigs.find((item) => item.id === state.selectedAiConfigId);
   const hasSubmittedKey = typeof payload.apiKey === "string" && payload.apiKey.length > 0 && !payload.apiKey.includes("****");
   if (!payload.name || !payload.baseUrl || !payload.model) {
     toast("请填写配置名称、Base URL 和模型名称", "error");
-    return;
+    return null;
   }
   if (payload.enabled && !hasSubmittedKey && !selected?.hasApiKey) {
     toast("请先填写 API Key，再启用该配置", "error");
-    return;
+    return null;
   }
   if (button) {
     button.disabled = true;
@@ -14445,7 +14556,8 @@ async function saveAiConfig(button?: HTMLButtonElement, options: { silent?: bool
   try {
     const result = await api<{ config: AiModelConfig; configs?: AiModelConfig[] }>("/api/tools/ai-config", {
       method: "POST",
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      signal: options.signal
     });
     state.aiConfig = result.config;
     state.aiConfigs = result.configs || state.aiConfigs.filter((item) => item.id !== result.config.id).concat(result.config);
@@ -14453,9 +14565,11 @@ async function saveAiConfig(button?: HTMLButtonElement, options: { silent?: bool
     state.aiDraftMode = false;
     state.pendingAiDeleteId = null;
     renderAiConfig(result.config);
-    await loadLeadProviders();
-    renderLeadFinder(state.websiteOpportunities);
+    if (options.refreshProviders !== false) {
+      void loadLeadProviders().then(() => renderLeadFinder(state.websiteOpportunities));
+    }
     if (!options.silent) toast(result.config.enabled ? `已保存并启用：${result.config.name}` : `已保存：${result.config.name}`);
+    return result.config;
   } finally {
     if (button) {
       button.disabled = false;
@@ -14469,39 +14583,78 @@ async function saveAiConfig(button?: HTMLButtonElement, options: { silent?: bool
 }
 
 async function testAiConfig(button?: HTMLButtonElement) {
-  await saveAiConfig(undefined, { silent: true });
   const originalText = button?.textContent || "";
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 35_000);
   if (button) {
     button.disabled = true;
     button.textContent = "测试中";
+    button.classList.add("is-running");
+    button.setAttribute("aria-busy", "true");
   }
   try {
-    const result = await api<{ ok: boolean; message: string; config?: AiModelConfig; configs?: AiModelConfig[] }>("/api/tools/ai-config/test", {
+    const savedConfig = await saveAiConfig(undefined, {
+      silent: true,
+      signal: controller.signal,
+      refreshProviders: false
+    });
+    if (!savedConfig) return;
+    const result = await api<{
+      ok: boolean;
+      message: string;
+      errorCode?: string | null;
+      timedOut?: boolean;
+      config?: AiModelConfig;
+      configs?: AiModelConfig[];
+    }>("/api/tools/ai-config/test", {
       method: "POST",
-      body: JSON.stringify({ id: state.selectedAiConfigId || undefined })
+      body: JSON.stringify({ id: savedConfig.id }),
+      signal: controller.signal
     });
     if (result.config) {
       state.aiConfig = result.config;
       state.aiConfigs = result.configs || state.aiConfigs.map((item) => item.id === result.config?.id ? result.config : item);
       state.selectedAiConfigId = result.config.id;
       renderAiConfig(result.config);
-      await loadLeadProviders();
-      renderLeadFinder(state.websiteOpportunities);
+      void loadLeadProviders().then(() => renderLeadFinder(state.websiteOpportunities));
     }
     const gptConnectionBadge = qs<HTMLElement>("#gptConnectionBadge");
     const gptConnectionTitle = qs<HTMLElement>("#gptConnectionTitle");
     const gptConnectionText = qs<HTMLElement>("#gptConnectionText");
+    const timedOut = result.timedOut === true || result.errorCode === "PROVIDER_TIMEOUT";
     if (gptConnectionBadge) {
       gptConnectionBadge.className = `badge ${result.ok ? "green" : "red"}`;
-      gptConnectionBadge.textContent = result.ok ? "连接通过" : "连接失败";
+      gptConnectionBadge.textContent = result.ok ? "连接通过" : timedOut ? "测试超时" : "连接失败";
     }
-    if (gptConnectionTitle) gptConnectionTitle.textContent = result.ok ? "AI 连接测试通过" : "AI 连接测试失败";
+    if (gptConnectionTitle) {
+      gptConnectionTitle.textContent = result.ok
+        ? "AI 连接测试通过"
+        : timedOut ? "AI 连接测试超时" : "AI 连接测试失败";
+    }
     if (gptConnectionText) gptConnectionText.textContent = result.message;
     toast(result.message, result.ok ? "ok" : "error");
+  } catch (error) {
+    const timedOut = controller.signal.aborted || (error instanceof DOMException && error.name === "AbortError");
+    const message = timedOut
+      ? "连接测试超过 35 秒，已自动停止。请检查中转站状态、协议端点和模型可用性。"
+      : error instanceof Error ? error.message : "连接测试失败";
+    const gptConnectionBadge = qs<HTMLElement>("#gptConnectionBadge");
+    const gptConnectionTitle = qs<HTMLElement>("#gptConnectionTitle");
+    const gptConnectionText = qs<HTMLElement>("#gptConnectionText");
+    if (gptConnectionBadge) {
+      gptConnectionBadge.className = "badge red";
+      gptConnectionBadge.textContent = timedOut ? "测试超时" : "连接失败";
+    }
+    if (gptConnectionTitle) gptConnectionTitle.textContent = timedOut ? "AI 连接测试超时" : "AI 连接测试失败";
+    if (gptConnectionText) gptConnectionText.textContent = message;
+    toast(message, "error");
   } finally {
+    window.clearTimeout(timeout);
     if (button) {
       button.disabled = false;
       button.textContent = originalText || "测试连接";
+      button.classList.remove("is-running");
+      button.removeAttribute("aria-busy");
     }
   }
 }
@@ -16724,6 +16877,7 @@ function openLeadTaskDetail(job: LeadFinderJob) {
 }
 
 function renderLeadFinderJobs() {
+  renderLeadFinderBusinessSummary(state.websiteOpportunities);
   const box = qs<HTMLElement>("#leadFinderJobList");
   if (!box) return;
   if (!leadFinderJobs.length) {
@@ -18322,12 +18476,44 @@ function leadFinderMobileCard(item: WebsiteOpportunity) {
   `;
 }
 
-function renderLeadFinder(opportunities = state.websiteOpportunities) {
-  const rows = qs<HTMLElement>("#leadFinderResultRows");
-  const mobileRows = qs<HTMLElement>("#leadFinderMobileRows");
+function renderLeadFinderBusinessSummary(opportunities = state.websiteOpportunities) {
   const total = qs<HTMLElement>("#leadFinderTotalCount");
   const pending = qs<HTMLElement>("#leadFinderPendingCount");
   const synced = qs<HTMLElement>("#leadFinderSyncedCount");
+  const dedupRate = qs<HTMLElement>("#leadFinderDedupRate");
+  const netNew = qs<HTMLElement>("#leadFinderNetNew");
+  const cleaningState = qs<HTMLElement>("#leadFinderCleaningState");
+  const latestJob = leadFinderJobs[0];
+  const stats = latestJob?.incrementalStats;
+  const rawCount = stats?.rawCount || 0;
+  if (total) total.textContent = String(opportunities.length);
+  if (pending) pending.textContent = String(opportunities.filter((item) => item.status !== "synced").length);
+  if (synced) synced.textContent = String(opportunities.filter((item) => item.status === "synced").length);
+  if (dedupRate) dedupRate.textContent = stats && rawCount > 0 ? `${Math.round((stats.deduplicatedCount / rawCount) * 100)}%` : "暂无";
+  if (netNew) netNew.textContent = stats ? String(stats.newCount) : "暂无";
+  if (cleaningState) {
+    const pendingReview = latestJob?.cleaningReport?.summary.pendingCount || 0;
+    cleaningState.textContent = !latestJob
+      ? "待运行"
+      : leadTaskJobIsLive(latestJob)
+        ? "清洗中"
+        : latestJob.status === "failed"
+          ? "失败"
+          : latestJob.status === "paused"
+            ? "已暂停"
+            : latestJob.status === "cancelled"
+              ? "已取消"
+              : pendingReview
+                ? `待复核 ${pendingReview}`
+                : latestJob.cleaningReport || stats
+                  ? latestJob.status === "partial" ? "部分完成" : "已完成"
+                  : latestJob.status === "needs_input" || latestJob.status === "ready" ? "待输入" : "暂无";
+  }
+}
+
+function renderLeadFinder(opportunities = state.websiteOpportunities) {
+  const rows = qs<HTMLElement>("#leadFinderResultRows");
+  const mobileRows = qs<HTMLElement>("#leadFinderMobileRows");
   const aiState = qs<HTMLElement>("#leadFinderAiState");
   const aiSub = qs<HTMLElement>("#leadFinderAiSub");
   const aiBadge = qs<HTMLElement>("#leadFinderAiBadge");
@@ -18351,9 +18537,7 @@ function renderLeadFinder(opportunities = state.websiteOpportunities) {
   if (!state.selectedLeadFinderId || !sortedAll.some((item) => item.id === state.selectedLeadFinderId)) {
     state.selectedLeadFinderId = sortedAll[0]?.id || null;
   }
-  if (total) total.textContent = String(sortedAll.length);
-  if (pending) pending.textContent = String(sortedAll.filter((item) => item.status !== "synced").length);
-  if (synced) synced.textContent = String(sortedAll.filter((item) => item.status === "synced").length);
+  renderLeadFinderBusinessSummary(sortedAll);
   if (aiState) aiState.textContent = ready ? "AI" : "规则";
   if (aiSub) aiSub.textContent = ready ? `${state.aiConfig?.model || "已配置"} 可用于授权来源归纳` : "未启用 AI 时使用授权来源字段归纳";
   [aiBadge, sourceAiBadge].forEach((node) => {
@@ -20478,6 +20662,8 @@ async function openInternalMessage(id: string) {
 
 function installEvents() {
   ensureUiLayer();
+  syncSecondaryNavigationForViewport();
+  mobileNavigationQuery.addEventListener("change", syncSecondaryNavigationForViewport);
   window.setInterval(refreshVisibleDashboard, DASHBOARD_LIVE_REFRESH_MS);
   window.setInterval(() => {
     if (state.user && document.visibilityState === "visible") void refreshInternalMessages(false);
@@ -20667,6 +20853,7 @@ function installEvents() {
     }
   });
   qs("#customerDrawerBackdrop")?.addEventListener("click", closeCustomerDrawer);
+  document.addEventListener("keydown", handleOverlayKeydown);
   qs<HTMLButtonElement>("#pipeline .page-head .btn.primary")?.addEventListener("click", () => openDealModal());
   qs("#dealDrawerBackdrop")?.addEventListener("click", closeDealDrawer);
   qs("#leadFinderVerificationBackdrop")?.addEventListener("click", closeLeadFinderVerificationDrawer);
@@ -20914,6 +21101,12 @@ function installEvents() {
       renderLeadFinderSearchLinks();
     });
   });
+  const advancedSettings = qs<HTMLDetailsElement>("#leadAdvancedSettings");
+  const advancedSummary = qs<HTMLElement>("#leadAdvancedSettings > summary");
+  const syncAdvancedSettingsState = () => advancedSummary?.setAttribute("aria-expanded", String(Boolean(advancedSettings?.open)));
+  advancedSettings?.addEventListener("toggle", syncAdvancedSettingsState);
+  if (advancedSettings) new MutationObserver(syncAdvancedSettingsState).observe(advancedSettings, { attributes: true, attributeFilter: ["open"] });
+  syncAdvancedSettingsState();
   qs<HTMLButtonElement>("#leadSourceCenterButton")?.addEventListener("click", () => openLeadSourceCenter());
   qs<HTMLButtonElement>("#leadSourceManageInline")?.addEventListener("click", () => openLeadSourceCenter());
   qs<HTMLButtonElement>("#leadFinderStartButton")?.addEventListener("click", (event) => void runLeadFinder(event.currentTarget as HTMLButtonElement));
@@ -21209,6 +21402,37 @@ function openSecondaryDropdownForView(view: string) {
   if (section) section.open = true;
 }
 
+const mobileNavigationQuery = window.matchMedia("(max-width: 760px)");
+let desktopNavigationOpenState: boolean[] = [];
+
+function scrollActiveNavigationIntoView(view?: string) {
+  if (!mobileNavigationQuery.matches) return;
+  const selector = view
+    ? `.sidebar button[data-view="${CSS.escape(view)}"]`
+    : ".sidebar button[data-view].active";
+  const activeButton = qs<HTMLButtonElement>(selector);
+  window.requestAnimationFrame(() => {
+    activeButton?.scrollIntoView({ block: "nearest", inline: "center" });
+  });
+}
+
+function syncSecondaryNavigationForViewport() {
+  const sections = qsa<HTMLDetailsElement>(".nav .nav-section");
+  if (mobileNavigationQuery.matches) {
+    desktopNavigationOpenState = sections.map((section) => section.open);
+    sections.forEach((section) => {
+      section.open = true;
+    });
+    scrollActiveNavigationIntoView();
+    return;
+  }
+  if (!desktopNavigationOpenState.length) return;
+  sections.forEach((section, index) => {
+    section.open = desktopNavigationOpenState[index] ?? false;
+  });
+  desktopNavigationOpenState = [];
+}
+
 function activateNavView(view: string, after?: () => void) {
   if (!qs<HTMLElement>(`#${CSS.escape(view)}`)) view = "dashboard";
   if (!canAccessWorkspaceView(view)) {
@@ -21227,6 +21451,7 @@ function activateNavView(view: string, after?: () => void) {
   rememberWorkspaceTab(view);
   qsa<HTMLElement>(".sidebar button[data-view]").forEach((button) => button.classList.toggle("active", button.dataset.view === view));
   openSecondaryDropdownForView(view);
+  scrollActiveNavigationIntoView(view);
   qsa<HTMLElement>(".view").forEach((node) => node.classList.toggle("active", node.id === view));
   document.body.classList.toggle("is-whatsapp-view", view === "whatsapp");
   syncLeadTaskDetailClock(view === "lead-task-detail");

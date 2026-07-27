@@ -8,6 +8,7 @@ import {
 import type { AiModelConfig } from "./types.js";
 
 export const AI_MODEL_TIMEOUT_MS = 120_000;
+export const AI_CONNECTION_TEST_TIMEOUT_MS = 30_000;
 
 function sanitizedAiErrorText(value: unknown) {
   return String(value || "")
@@ -77,7 +78,8 @@ export async function callAiModel(
   fetcher?: (
     url: string,
     init?: RequestInit
-  ) => Promise<globalThis.Response>
+  ) => Promise<globalThis.Response>,
+  timeoutMs = AI_MODEL_TIMEOUT_MS
 ) {
   const protocol = config.protocol || "openai-compatible";
   const endpointBase = config.baseUrl.replace(/\/+$/, "");
@@ -88,7 +90,7 @@ export async function callAiModel(
   const controller = new AbortController();
   const timeout = setTimeout(
     () => controller.abort(),
-    AI_MODEL_TIMEOUT_MS
+    timeoutMs
   );
   try {
     if (protocol === "openai") {
