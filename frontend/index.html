@@ -1,8 +1,16 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark" data-ui-version="dark-glass-v2">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script>
+    try {
+      const storedTheme = localStorage.getItem("globaltw.theme");
+      if (storedTheme === "dark" || storedTheme === "light") document.documentElement.dataset.theme = storedTheme;
+    } catch {
+      document.documentElement.dataset.theme = "dark";
+    }
+  </script>
   <title>GlobalTW CRM 外贸客户管理原型</title>
   <style>
     :root {
@@ -1026,81 +1034,6 @@
       width: 100%;
       min-width: 0;
       height: 100%;
-    }
-
-    .lead-funnel-travel-light {
-      position: absolute;
-      z-index: 6;
-      top: 0;
-      left: 0;
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 42% 38%, rgba(255, 255, 255, .7) 0 26%, rgba(234, 220, 255, .7) 34%, rgba(180, 122, 236, .7) 56%, hsl(270 78% 50% / .7) 78%, hsl(270 70% 38% / .7) 100%);
-      pointer-events: none;
-      offset-anchor: center;
-      offset-distance: 0%;
-      offset-rotate: 0deg;
-      animation: lead-funnel-travel 3.4s linear infinite;
-    }
-
-    .lead-funnel-travel-light::before {
-      position: absolute;
-      inset: -8px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(184, 119, 239, .62) 0 18%, rgba(132, 58, 204, .36) 36%, rgba(105, 40, 166, .16) 54%, rgba(105, 40, 166, 0) 76%);
-      content: "";
-      animation: lead-funnel-light-breathe 1.15s ease-in-out infinite alternate;
-    }
-
-    .lead-funnel-travel-light::after {
-      position: absolute;
-      top: 1.5px;
-      left: 1.5px;
-      width: 3px;
-      height: 3px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, .7);
-      content: "";
-    }
-
-    @keyframes lead-funnel-travel {
-      0% {
-        opacity: 0;
-        offset-distance: 0%;
-        transform: scale(.78);
-      }
-      7% {
-        opacity: 1;
-        transform: scale(1);
-      }
-      92% {
-        opacity: 1;
-        transform: scale(1);
-      }
-      100% {
-        opacity: 0;
-        offset-distance: 100%;
-        transform: scale(.78);
-      }
-    }
-
-    @keyframes lead-funnel-light-breathe {
-      from {
-        opacity: .72;
-        transform: scale(.86);
-      }
-      to {
-        opacity: 1;
-        transform: scale(1.18);
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .lead-funnel-travel-light {
-        display: none;
-        animation: none;
-      }
     }
 
     .lead-funnel-stage-list {
@@ -14192,7 +14125,7 @@
       }
     }
 
-    @media (max-width: 1180px) {
+    @media (max-width: 1179px) {
       .shell { grid-template-columns: 78px minmax(0, 1fr); }
       .brand { justify-content: center; padding: 6px 0 14px; }
       .brand div:last-child,
@@ -15237,7 +15170,7 @@
     <div class="login-visual">
       <div class="brand" style="border:0; padding:0; margin-bottom:34px">
         <div class="brand-mark">GJ</div>
-        <div>
+        <div class="brand-copy">
           <strong>GlobalTW CRM</strong>
           <span>外贸客户增长中台</span>
         </div>
@@ -15255,8 +15188,8 @@
     </div>
     <div class="login-panel">
       <div class="login-panel-head">
-        <h2>账号登录</h2>
-        <span class="login-panel-status">安全工作区</span>
+        <div><h2>账号登录</h2><span class="login-panel-status">安全工作区</span></div>
+        <button class="btn icon-only theme-toggle login-theme-toggle" id="loginThemeToggle" type="button" data-theme-toggle aria-label="切换浅色主题" aria-pressed="false" title="切换主题"><i data-lucide="sun"></i></button>
       </div>
       <p>登录后继续你的客户增长工作。</p>
       <div class="login-field"><label>账号</label><input id="loginEmail" placeholder="请输入登录邮箱" autocomplete="username"></div>
@@ -15267,13 +15200,14 @@
   </section>
 
   <div class="shell">
-    <aside class="sidebar">
+    <aside class="sidebar" id="appSidebar" aria-label="应用导航">
       <div class="brand">
         <div class="brand-mark">GJ</div>
-        <div>
+        <div class="brand-copy">
           <strong>GlobalTW CRM</strong>
           <span>外贸客户增长中台</span>
         </div>
+        <button class="btn icon-only navigation-close" id="navigationClose" type="button" aria-label="关闭导航"><i data-lucide="x"></i></button>
       </div>
 
       <nav class="nav" aria-label="主导航">
@@ -15308,7 +15242,7 @@
         </div>
 
         <details class="nav-section" aria-label="业务工具">
-          <summary class="nav-section-title"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.1-3.1a5 5 0 0 1-6.6 6.6L7.1 20a2 2 0 0 1-2.8-2.8l7.1-7.1a5 5 0 0 1 6.6-6.6z"/></svg><span>业务工具</span><i class="nav-chevron"></i></summary>
+          <summary class="nav-section-title" title="业务工具" aria-label="业务工具"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.1-3.1a5 5 0 0 1-6.6 6.6L7.1 20a2 2 0 0 1-2.8-2.8l7.1-7.1a5 5 0 0 1 6.6-6.6z"/></svg><span>业务工具</span><i class="nav-chevron"></i></summary>
           <div class="nav-secondary-grid">
             <button class="nav-secondary-button" data-view="plan-growth" title="计划任务"><span>计划任务</span></button>
             <button class="nav-secondary-button" data-view="reminders" title="跟进提醒"><span>跟进提醒</span></button>
@@ -15321,7 +15255,7 @@
         </details>
 
         <details class="nav-section" aria-label="知识协作">
-          <summary class="nav-section-title"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5z"/><path d="M8 7h8"/><path d="M8 11h6"/></svg><span>知识协作</span><i class="nav-chevron"></i></summary>
+          <summary class="nav-section-title" title="知识协作" aria-label="知识协作"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5z"/><path d="M8 7h8"/><path d="M8 11h6"/></svg><span>知识协作</span><i class="nav-chevron"></i></summary>
           <div class="nav-secondary-grid">
             <button class="nav-secondary-button" data-view="sales-distillation" title="销售能力训练"><span>销售训练</span></button>
             <button class="nav-secondary-button" data-view="knowledge" title="资料维护"><span>资料维护</span></button>
@@ -15332,7 +15266,7 @@
         </details>
 
         <details class="nav-section" aria-label="经营资料库">
-          <summary class="nav-section-title"><svg viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-3"/><path d="M9 9h1"/><path d="M9 13h1"/><path d="M16 15h1"/></svg><span>经营资料库</span><i class="nav-chevron"></i></summary>
+          <summary class="nav-section-title" title="经营资料库" aria-label="经营资料库"><svg viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-3"/><path d="M9 9h1"/><path d="M9 13h1"/><path d="M16 15h1"/></svg><span>经营资料库</span><i class="nav-chevron"></i></summary>
           <div class="nav-secondary-grid">
             <button class="nav-secondary-button" data-view="competitors" title="竞争公司"><span>竞争公司</span></button>
             <button class="nav-secondary-button" data-view="cases" title="成功案例"><span>成功案例</span></button>
@@ -15341,7 +15275,7 @@
         </details>
 
         <details class="nav-section" aria-label="系统配置">
-          <summary class="nav-section-title"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-.4-1 1.7 1.7 0 0 0-1-.6 1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1-.4H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1-.4 1.7 1.7 0 0 0 .6-1 1.7 1.7 0 0 0-.34-1.88l-.06-.06A2 2 0 1 1 7.13 3.4l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 .4 1 1.7 1.7 0 0 0 1 .6 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.17.37.38.7.6 1 .27.26.62.4 1 .4h.1a2 2 0 1 1 0 4H21a1.7 1.7 0 0 0-1 .4 1.7 1.7 0 0 0-.6 1z"/></svg><span>系统配置</span><i class="nav-chevron"></i></summary>
+          <summary class="nav-section-title" title="系统配置" aria-label="系统配置"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-.4-1 1.7 1.7 0 0 0-1-.6 1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1-.4H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1-.4 1.7 1.7 0 0 0 .6-1 1.7 1.7 0 0 0-.34-1.88l-.06-.06A2 2 0 1 1 7.13 3.4l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 .4 1 1.7 1.7 0 0 0 1 .6 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.17.37.38.7.6 1 .27.26.62.4 1 .4h.1a2 2 0 1 1 0 4H21a1.7 1.7 0 0 0-1 .4 1.7 1.7 0 0 0-.6 1z"/></svg><span>系统配置</span><i class="nav-chevron"></i></summary>
           <div class="nav-secondary-grid">
             <button class="nav-secondary-button" data-view="imports" title="导入导出"><span>导入导出</span></button>
             <button class="nav-secondary-button" data-view="database-maintenance" data-scope="admin" title="数据库维护"><span>数据库维护</span></button>
@@ -15361,6 +15295,7 @@
 
     <main class="main">
       <header class="topbar">
+        <button class="btn icon-only navigation-toggle" id="navigationToggle" type="button" aria-label="打开导航" title="打开导航" aria-controls="appSidebar" aria-expanded="false"><i data-lucide="menu"></i></button>
         <div class="top-core">
           <label class="command" id="topSearchWrap">
             <svg width="17" height="17" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m21 21-4.35-4.35M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z"/></svg>
@@ -15391,6 +15326,8 @@
             <button class="btn ghost" id="topExportButton" title="导出"><span class="icon"><svg viewBox="0 0 24 24"><path d="M12 21V9"/><path d="m7 14 5-5 5 5"/><path d="M5 3h14"/></svg></span>导出</button>
             <button class="btn primary" id="topPrimaryAction" type="button"><svg width="16" height="16" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg><span>新增客户</span></button>
           </div>
+          <button class="btn icon-only theme-toggle" id="themeToggle" type="button" data-theme-toggle aria-label="切换浅色主题" aria-pressed="false" title="切换主题"><i data-lucide="sun"></i></button>
+          <button class="btn icon-only intelligence-rail-toggle" id="intelligenceRailToggle" type="button" aria-label="打开 AI 情报栏" aria-expanded="false" aria-controls="intelligenceRail" title="打开 AI 情报栏"><i data-lucide="sparkles"></i></button>
           <button class="btn icon-only notification-bell" id="notificationBellButton" type="button" title="消息通知" aria-label="消息通知">
             <svg width="17" height="17" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10 21h4"/></svg>
             <b class="notification-bell-badge" id="notificationBellBadge" hidden>0</b>
@@ -15485,6 +15422,44 @@
               </div>
             </section>
           </div>
+
+          <section class="opportunity-stage panel section" id="opportunityStage" aria-labelledby="opportunityStageHeading">
+            <div class="section-head opportunity-stage-head">
+              <div class="section-title">
+                <span class="icon"><i data-lucide="layers-3"></i></span>
+                <div><h2 id="opportunityStageHeading">优先商机矩阵</h2><p>按金额、阶段与下一动作组织当前机会</p></div>
+              </div>
+              <div class="opportunity-stage-controls">
+                <button class="btn icon-only" id="opportunityDeckPrevious" type="button" aria-label="上一个商机"><i data-lucide="arrow-left"></i></button>
+                <span id="opportunityDeckPosition">0 / 0</span>
+                <button class="btn icon-only" id="opportunityDeckNext" type="button" aria-label="下一个商机"><i data-lucide="arrow-right"></i></button>
+              </div>
+            </div>
+            <div class="opportunity-stage-body">
+              <div class="opportunity-stage-copy">
+                <span class="opportunity-stage-kicker">OPPORTUNITY MATRIX</span>
+                <h3 id="opportunityStageTitle">正在读取活跃商机</h3>
+                <p id="opportunityStageSummary">选择卡片后查看客户、金额、阶段与下一动作。</p>
+                <dl class="opportunity-stage-facts" id="opportunityStageFacts">
+                  <div><dt>客户</dt><dd>--</dd></div>
+                  <div><dt>阶段</dt><dd>--</dd></div>
+                  <div><dt>计划</dt><dd>--</dd></div>
+                </dl>
+                <button class="btn primary" id="opportunityStageOpen" type="button" disabled><i data-lucide="panel-right-open"></i><span>打开商机详情</span></button>
+              </div>
+              <div class="opportunity-deck-shell">
+                <div class="opportunity-deck" id="opportunityDeck" role="listbox" tabindex="0" aria-label="活跃商机卡组" aria-activedescendant=""></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="trade-timeline panel section" id="tradeTimelinePanel" aria-labelledby="tradeTimelineHeading">
+            <div class="section-head">
+              <div class="section-title"><span class="icon"><i data-lucide="route"></i></span><div><h2 id="tradeTimelineHeading">贸易推进时间线</h2><p>外联、报价、跟进与预计成交节点</p></div></div>
+              <span class="trade-timeline-period" id="tradeTimelinePeriod">未来 30 天</span>
+            </div>
+            <div class="trade-timeline-track" id="tradeTimelineTrack" aria-live="polite"><div class="timeline-empty">时间线数据加载中</div></div>
+          </section>
 
           <div class="todo-board">
             <section class="panel section">
@@ -17653,7 +17628,7 @@
         <div class="view" id="profile">
           <div class="page-head">
             <div><h1>个人主页</h1></div>
-            <div class="head-actions"><button class="btn" id="profileRefreshButton">刷新资料</button><button class="btn" id="profileTestSmtpButton">发送测试邮件</button><button class="btn danger" id="profileClearEmailButton">清空邮箱绑定</button><button class="btn primary" id="profileSaveButton">保存个人资料</button></div>
+            <div class="head-actions"><button class="btn icon-only theme-toggle" id="profileThemeToggle" type="button" data-theme-toggle aria-label="切换浅色主题" aria-pressed="false" title="切换主题"><i data-lucide="sun"></i></button><button class="btn" id="profileRefreshButton">刷新资料</button><button class="btn" id="profileTestSmtpButton">发送测试邮件</button><button class="btn danger" id="profileClearEmailButton">清空邮箱绑定</button><button class="btn primary" id="profileSaveButton">保存个人资料</button></div>
           </div>
 
           <div class="profile-grid">
@@ -17850,6 +17825,19 @@
         </div>
       </section>
     </main>
+
+    <aside class="intelligence-rail" id="intelligenceRail" aria-label="AI 智能情报" aria-hidden="false">
+      <header class="intelligence-rail-head">
+        <div class="intelligence-rail-title"><span class="intelligence-mark"><i data-lucide="sparkles"></i></span><div><span>GLOBAL INTELLIGENCE</span><h2>智能情报</h2></div></div>
+        <button class="btn icon-only intelligence-rail-close" id="intelligenceRailClose" type="button" aria-label="关闭 AI 情报栏"><i data-lucide="x"></i></button>
+      </header>
+      <div class="intelligence-rail-status"><span class="agent-status-dot"></span><div><b>Agent 在线</b><span>证据链与业务建议已同步</span></div></div>
+      <div class="intelligence-rail-content" id="intelligenceRailContent" aria-live="polite">
+        <div class="intelligence-empty"><i data-lucide="scan-search"></i><b>等待业务上下文</b><span>选择客户、线索、商机或任务后显示证据和建议。</span></div>
+      </div>
+      <footer class="intelligence-rail-footer"><span>AI 建议仅作为业务辅助</span><button type="button" data-top-view="ai-agent">查看 Agent</button></footer>
+    </aside>
+    <button class="intelligence-rail-backdrop" id="intelligenceRailBackdrop" type="button" aria-label="关闭 AI 情报栏" tabindex="-1"></button>
   </div>
 
   <link rel="stylesheet" href="/src/workstation-ui.css">

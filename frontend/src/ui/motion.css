@@ -1,0 +1,36 @@
+@media (prefers-reduced-motion: no-preference) {
+  .view.active { animation: workstation-fade .18s ease !important; }
+  .panel, .summary-card, .opportunity-card { animation: workstation-enter .22s ease both; }
+  .panel:nth-child(2), .summary-card:nth-child(2) { animation-delay: .025s; }
+  .panel:nth-child(3), .summary-card:nth-child(3) { animation-delay: .05s; }
+  #ai-agent .agent-online-dot { animation: workstation-online-presence 4.8s ease-in-out infinite !important; }
+}
+
+#ai-agent :where(.agent-chat-reply-state.running i, .agent-trace-step.running > i,
+.agent-live-step.running i, .agent-chat-tool.running i, .agent-mission-state.running > i,
+.agent-sequence-steps i.sending),
+#lead-task-detail .task-run-status.is-running .task-run-status-dot,
+#lead-task-detail .task-run-live::before,
+#database-maintenance .database-run-status.is-running i {
+  animation: none !important;
+}
+
+@keyframes workstation-fade {
+  from { opacity: .35; }
+  to { opacity: 1; }
+}
+
+@keyframes workstation-enter {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes workstation-online-presence {
+  0%, 100% { opacity: .62; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  #ai-agent .agent-online-dot { animation: none !important; }
+}

@@ -25,6 +25,13 @@ async function openView(page: import("@playwright/test").Page, view: string) {
     return;
   }
   const button = page.locator(`.nav button[data-view="${view}"]`);
+  const navigationToggle = page.locator("#navigationToggle");
+  if (await navigationToggle.isVisible()) {
+    if (await navigationToggle.getAttribute("aria-expanded") !== "true") {
+      await navigationToggle.click();
+    }
+    await expect(page.locator("#appSidebar")).toHaveClass(/is-open/);
+  }
   if (!(await button.isVisible())) {
     const section = button.locator("xpath=ancestor::details[1]");
     if (await section.count()) {
@@ -33,6 +40,7 @@ async function openView(page: import("@playwright/test").Page, view: string) {
       });
     }
   }
+  await expect(button).toBeVisible();
   await button.click();
   await expect(page.locator(`#${view}`)).toHaveClass(/active/);
 }

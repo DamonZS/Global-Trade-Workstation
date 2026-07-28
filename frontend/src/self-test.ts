@@ -5,6 +5,14 @@ import { isLeadSourceExecutable, resolveLeadSearchSources } from "./lead-source-
 const prototype = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const apiLayer = readFileSync(new URL("./prototype-api.ts", import.meta.url), "utf8");
 const workstationUi = readFileSync(new URL("./workstation-ui.css", import.meta.url), "utf8");
+const uiRuntime = readFileSync(new URL("./ui-runtime.ts", import.meta.url), "utf8");
+const uiModules = {
+  tokens: readFileSync(new URL("./ui/tokens.css", import.meta.url), "utf8"),
+  shell: readFileSync(new URL("./ui/shell.css", import.meta.url), "utf8"),
+  components: readFileSync(new URL("./ui/components.css", import.meta.url), "utf8"),
+  pages: readFileSync(new URL("./ui/pages.css", import.meta.url), "utf8"),
+  motion: readFileSync(new URL("./ui/motion.css", import.meta.url), "utf8")
+};
 const productConfig = JSON.parse(readFileSync(new URL("../public/product-config.json", import.meta.url), "utf8")) as {
   productName?: string;
   version?: string;
@@ -149,8 +157,38 @@ assert.match(prototype, /<details class="lead-advanced-settings" id="leadAdvance
 assert.match(prototype, /id="leadFinderNetNew"/);
 assert.match(prototype, /id="leadFinderDedupRate"/);
 assert.match(prototype, /id="leadFinderCleaningState"/);
-assert.match(workstationUi, /--brand:\s*#0f62fe/i);
-assert.match(workstationUi, /@media \(prefers-reduced-motion:\s*reduce\)/);
+for (const moduleName of Object.keys(uiModules)) {
+  assert.match(
+    workstationUi,
+    new RegExp(`@import\\s+url\\(["']\\./ui/${moduleName}\\.css["']\\)`),
+    `workstation UI must import the ${moduleName} module`
+  );
+}
+assert.match(uiModules.tokens, /:root,\s*:root\[data-theme="dark"\][\s\S]*--bg:\s*#050606/i);
+assert.match(uiModules.tokens, /:root,\s*:root\[data-theme="dark"\][\s\S]*--brand:\s*#00e875/i);
+assert.match(uiModules.tokens, /:root\[data-theme="light"\][\s\S]*--bg:\s*#f4f6f5/i);
+assert.match(uiModules.tokens, /:root\[data-theme="light"\][\s\S]*--brand:\s*#008f4c/i);
+assert.match(uiModules.shell, /\.intelligence-rail\s*\{/);
+assert.match(uiModules.components, /\.btn(?:,|\s*\{)/);
+assert.match(uiModules.pages, /\.opportunity-deck\s*\{/);
+assert.match(uiModules.motion, /@media \(prefers-reduced-motion:\s*reduce\)/);
+assert.match(prototype, /<html[^>]*data-theme="dark"/);
+assert.match(prototype, /data-theme-toggle[^>]*aria-pressed="false"/);
+assert.match(prototype, /id="profileThemeToggle"[^>]*data-theme-toggle/);
+assert.match(prototype, /id="navigationToggle"[^>]*aria-controls="appSidebar"/);
+assert.match(prototype, /id="navigationClose"/);
+assert.match(prototype, /id="intelligenceRailToggle"[^>]*aria-controls="intelligenceRail"/);
+assert.match(prototype, /<aside[^>]*id="intelligenceRail"[^>]*aria-hidden=/);
+assert.match(prototype, /id="intelligenceRailContent"[^>]*aria-live="polite"/);
+assert.match(apiLayer, /from "\.\/ui-runtime"/);
+assert.match(apiLayer, /setIntelligenceContext\(/);
+assert.match(uiRuntime, /export type ThemePreference\s*=\s*"dark"\s*\|\s*"light"/);
+assert.match(uiRuntime, /export interface IntelligenceContext\s*\{/);
+assert.match(uiRuntime, /export function setIntelligenceContext\s*\(/);
+assert.match(uiRuntime, /export function hydrateIcons\s*\(/);
+assert.match(uiRuntime, /["']globaltw\.theme["']/);
+assert.match(uiRuntime, /MOBILE_NAVIGATION_QUERY/);
+assert.match(uiModules.tokens, /\[hidden\]\s*\{[\s\S]*display:\s*none\s*!important/);
 assert.match(apiLayer, /result\.timedOut\s*===\s*true/, "AI 连接测试必须识别服务端超时结果");
 assert.match(apiLayer, /result\.errorCode\s*===\s*"PROVIDER_TIMEOUT"/, "AI 连接测试必须兼容稳定超时错误码");
 assert.match(apiLayer, /timedOut\s*\?\s*"测试超时"/, "AI 连接测试必须显示明确的超时状态");

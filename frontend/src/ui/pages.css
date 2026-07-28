@@ -1,0 +1,582 @@
+/* Dense page families and production contracts for every CRM workspace. */
+.dashboard-grid, .content-grid, .customer-content-grid, .lead-result-layout, .report-summary,
+.knowledge-grid, .exam-grid, .tools-grid, .settings-grid, .profile-grid, .commission-grid,
+.commission-hero, .doc-studio, .daily-report-layout, .prospect-list-layout, .database-workspace,
+.agent-chat-shell, .agent-skills-workspace, .sales-training-workspace, .opportunity-stage-grid {
+  gap: 14px !important;
+}
+.kpis, .commission-kpis, .report-hero-metrics, .focus-metrics, .prospect-performance-metrics { gap: 1px !important; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--line); }
+.kpi, .focus-metric, .commission-kpi, .report-hero-metric { min-height: 84px; padding: 13px; background: var(--surface) !important; }
+.kpi span, .focus-metric span, .commission-kpi span, .report-hero-metric span { color: var(--muted) !important; font-size: 11px; }
+.kpi b, .focus-metric b, .commission-kpi b, .report-hero-metric b { color: var(--ink) !important; font-family: var(--font-display); font-size: 20px; }
+
+.focus-panel, .report-hero, .commission-hero, .ai-status-hero, .profile-hero-panel {
+  color: var(--text) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius) !important;
+  background: var(--surface) !important;
+  box-shadow: var(--glass-highlight), var(--shadow-soft) !important;
+}
+.focus-panel::before, .focus-panel::after { display: none !important; }
+.focus-title h2, .report-hero h2 { color: var(--ink) !important; }
+.briefing-why { border-color: var(--line-soft) !important; }
+.briefing-why div { border-color: var(--line-soft) !important; }
+.briefing-why div::before { background: var(--brand) !important; }
+.dashboard-period-tabs { border-color: var(--line) !important; background: var(--surface-2) !important; }
+.scope-banner { color: var(--muted) !important; border: 1px solid var(--line) !important; background: var(--surface-2) !important; box-shadow: none !important; }
+.scope-banner b { color: var(--ink) !important; }
+.priority-score { color: var(--brand) !important; border-color: var(--line-accent) !important; background: var(--success-soft) !important; }
+.lead-funnel-stage-dot { border-color: var(--surface) !important; background: var(--brand) !important; box-shadow: 0 0 0 3px var(--success-soft) !important; }
+.todo-row:hover .todo-actions, .todo-history-row:hover .todo-actions { border-color: var(--line) !important; background: var(--surface-glass-strong) !important; box-shadow: var(--shadow-soft) !important; }
+.todo-run, .todo-more { color: var(--muted) !important; background: var(--surface-2) !important; }
+.todo-run:hover, .todo-more:hover, .todo-more.active { color: var(--brand) !important; background: var(--success-soft) !important; box-shadow: none !important; }
+.todo-run.active { color: var(--inverse-ink) !important; background: var(--brand) !important; box-shadow: 0 0 0 3px var(--success-soft) !important; }
+#customers tbody tr:hover td { background: var(--surface-hover) !important; }
+#customers tbody tr.selected td { background: var(--surface-active) !important; }
+#customers tbody tr.selected td:first-child { box-shadow: inset 3px 0 0 var(--brand) !important; }
+
+/* Legacy page templates still carry their former light surfaces. Normalize them by business family. */
+#dashboardUpdatedAt { color: var(--muted) !important; border-color: var(--line) !important; background: var(--neutral-soft) !important; }
+.focus-metrics, .focus-metric + .focus-metric { border-color: var(--line) !important; }
+#dashboard .focus-metric { border-color: var(--line) !important; }
+.focus-metric::before, .focus-metric:nth-child(3)::before, .focus-metric:nth-child(4)::before { background: var(--brand) !important; }
+.focus-metric:nth-child(1)::before { background: var(--rose) !important; }
+.focus-metric:nth-child(2)::before { background: var(--amber) !important; }
+.focus-metric:nth-child(1) b { color: var(--rose) !important; }
+.focus-metric:nth-child(3) b { color: var(--brand) !important; }
+.briefing-why span { color: var(--text) !important; }
+#dashboard :where(.task, .todo-row, .todo-history-empty, .quick-add, .todo-score-card, .todo-actions) {
+  color: var(--text) !important;
+  border-color: var(--line-soft) !important;
+  background: var(--surface-2) !important;
+  box-shadow: none !important;
+}
+#dashboard .todo-day { color: var(--muted) !important; border-color: var(--line-soft) !important; background: var(--surface-2) !important; }
+#dashboard .todo-day.ok { color: var(--brand) !important; background: var(--success-soft) !important; }
+#dashboard .todo-day.hot { color: var(--rose) !important; background: var(--danger-soft) !important; }
+#dashboard :where(#todo-history-count, #todo-history-amount) { color: var(--muted) !important; background: var(--neutral-soft) !important; }
+.section-title .icon { color: var(--brand) !important; border-color: var(--line) !important; background: var(--neutral-soft) !important; }
+#topImportButton .icon, #topExportButton .icon { color: var(--brand) !important; background: var(--neutral-soft) !important; }
+
+:where(#lead-finder, #prospect-list, #leads, #customers, #pipeline, #customer-pool)
+  :where(.lead-command-item, .lead-source-box, .lead-report-summary, .lead-detail-card,
+  .lead-api-row, .prospect-performance-metrics > div, .lead-job-metrics > div,
+  .prospect-mail-preview, .prospect-detail-hero, .prospect-field, .deal,
+  .pipeline-summary-item, .customer-pool-list, .customer-pool-summary) {
+  color: var(--text) !important;
+  border-color: var(--line-soft) !important;
+  background: var(--surface-2) !important;
+  box-shadow: none !important;
+}
+#lead-finder :where(.lead-source-box a, .lead-search-links a) { color: var(--text) !important; border-color: var(--line-soft) !important; background: var(--surface-inset) !important; }
+#lead-finder .lead-advanced-settings { color: var(--text) !important; border-color: var(--line) !important; background: var(--surface-2) !important; }
+#lead-finder .lead-advanced-settings > summary { color: var(--text) !important; border-color: var(--line-soft) !important; background: var(--surface-2) !important; }
+#lead-finder .lead-source-chip { color: var(--text) !important; border-color: var(--line) !important; background: var(--surface-inset) !important; }
+#lead-finder .lead-source-chip .dot { background: var(--line-strong) !important; box-shadow: none !important; }
+#lead-finder .lead-source-chip:is(.ready, .active, .ai) .dot { background: var(--brand) !important; }
+#lead-finder .lead-source-chip.needkey .dot { background: var(--amber) !important; }
+#lead-finder .lead-source-chip.disabled .dot { background: var(--faint) !important; }
+#lead-finder .lead-source-chip:hover, #lead-finder .lead-source-chip.active,
+#lead-finder .lead-source-chip.ai:hover, #lead-finder .lead-source-chip.ai.active { color: var(--brand) !important; border-color: var(--line-accent) !important; background: var(--success-soft) !important; }
+#lead-finder .lead-source-chip.needkey { color: var(--amber) !important; border-color: rgba(255,159,67,.35) !important; background: var(--warning-soft) !important; }
+#lead-finder .lead-source-chip.disabled { color: var(--faint) !important; border-color: var(--line-soft) !important; background: var(--neutral-soft) !important; }
+#lead-finder .lead-profile-score { color: var(--brand) !important; border-color: var(--line-accent) !important; background: var(--surface-2) !important; }
+#lead-finder .lead-entry-chip { color: var(--muted) !important; border-color: var(--line) !important; background: var(--surface-inset) !important; }
+#lead-finder .lead-entry-chip.active { color: var(--brand) !important; border-color: var(--line-accent) !important; background: var(--success-soft) !important; }
+#lead-finder .lead-queue-live { color: var(--brand) !important; border-color: var(--line-accent) !important; background: var(--success-soft) !important; }
+#lead-finder :where(.lead-report-summary p, .lead-report-policy, .prospect-performance-metrics span) { color: var(--muted) !important; }
+#lead-finder :where(.prospect-performance-metrics b, .lead-command-item b) { color: var(--ink) !important; }
+#lead-finder #prospectSuggestionCount { color: var(--brand) !important; border-color: var(--line-accent) !important; background: var(--success-soft) !important; }
+#lead-finder tr.selected, #lead-finder tr.selected td { background: var(--surface-active) !important; }
+#prospect-list .prospect-item.active { color: var(--text) !important; border-color: var(--line-accent) !important; background: var(--surface-active) !important; box-shadow: inset 3px 0 0 var(--brand) !important; }
+
+:where(.lead-search-mode, .lead-filter-tabs, .lead-workspace-tabs, .customer-view-switch, .prospect-tabs,
+.memo-status-tabs, .reminder-workspace-tabs, .reminder-filters) {
+  border-color: var(--line) !important;
+  background: var(--surface-3) !important;
+  box-shadow: none !important;
+}
+:where(.lead-search-mode, .lead-filter-tabs, .lead-workspace-tabs, .customer-view-switch, .prospect-tabs,
+.memo-status-tabs, .reminder-workspace-tabs, .reminder-filters) button {
+  color: var(--muted) !important;
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+:where(.lead-search-mode, .lead-filter-tabs, .lead-workspace-tabs, .customer-view-switch, .prospect-tabs,
+.memo-status-tabs, .reminder-workspace-tabs, .reminder-filters) button.active {
+  color: var(--brand) !important;
+  border-color: var(--line-accent) !important;
+  background: var(--success-soft) !important;
+  box-shadow: none !important;
+}
+#leads .filter, #customers .filter { color: var(--muted) !important; border-color: var(--line) !important; background: var(--surface-2) !important; }
+:where(#leads, #knowledge, #competitors, #cases, #problems, #profile) :where(.icon, .flag, .file-icon) { color: var(--brand) !important; border-color: var(--line) !important; background: var(--neutral-soft) !important; }
+#customers .flag { border: 1px solid var(--line) !important; background: var(--surface-3) !important; }
+.customer-grade { flex: 0 0 38px; color: var(--muted) !important; border-color: var(--line) !important; background: var(--neutral-soft) !important; }
+.customer-grade b { color: currentColor !important; }
+.customer-grade-a { flex: 0 0 38px; color: var(--brand) !important; border-color: var(--line-accent) !important; background: var(--success-soft) !important; }
+.customer-grade-c { color: var(--amber) !important; border-color: rgba(255,159,67,.35) !important; background: var(--warning-soft) !important; }
+.customer-grade-b { color: var(--brand) !important; border-color: var(--line-accent) !important; background: var(--success-soft) !important; }
+.health i:not(.on) { background: var(--line-strong) !important; }
+
+#lead-finder .lead-src-tag { color: var(--muted) !important; background: var(--neutral-soft) !important; }
+#lead-finder .lead-src-tag:is(.free, .byok_free) { color: var(--brand) !important; background: var(--success-soft) !important; }
+#lead-finder .lead-src-tag.paid { color: var(--amber) !important; background: var(--warning-soft) !important; }
+#lead-finder .lead-src-tag.ai { color: var(--text) !important; background: var(--neutral-soft) !important; }
+#lead-finder .lead-verification-kicker { color: var(--brand) !important; }
+#lead-finder .lead-report-policy { border-color: var(--line-soft) !important; }
+#lead-finder .lead-report-checks { border-color: var(--line) !important; }
+#lead-finder .lead-report-check { border-color: var(--line-soft) !important; }
+
+:where(#plan-growth, #memos, #documents, #commission, #reports, #tools, #knowledge, #exam,
+#wecom, #daily-reports, #competitors, #cases, #problems, #imports)
+  :where(.knowledge-row, .persona-card, .execution-day, .memo-card, .doc-workflow-bar,
+  .doc-item-grid, .doc-block, .doc-number-box, .doc-list-card, .doc-term,
+  .commission-rule-row, .commission-empty, .ppt-panel, .insight-item, .sync-row,
+  .field-card, .question-card, .phone-screen, .detail-block, .flow-step, .step,
+  .todo-history-empty) {
+  color: var(--text) !important;
+  border-color: var(--line-soft) !important;
+  background: var(--surface-2) !important;
+  box-shadow: none !important;
+}
+#memos .memo-card.selected, #documents .doc-list-card.active,
+#competitors .intel-card.selected, #cases .case-card.selected, #problems .problem-card.selected {
+  color: var(--text) !important;
+  border-color: var(--line-accent) !important;
+  background: var(--surface-active) !important;
+  box-shadow: inset 3px 0 0 var(--brand) !important;
+}
+#memos .memo-relation { color: var(--brand) !important; }
+#documents .doc-item-remove { color: var(--rose) !important; border-color: rgba(255,77,100,.35) !important; background: var(--danger-soft) !important; }
+#documents .doc-stamp { color: var(--brand) !important; border-color: var(--line-accent) !important; }
+#reports :where(#reportAmountBasis, #reportDataStatus, #reportScope) { color: var(--muted) !important; border-color: var(--line) !important; background: var(--neutral-soft) !important; }
+#exam .option-row span, #exam .question-explain { color: var(--text) !important; border-color: var(--line-soft) !important; background: var(--surface-inset) !important; }
+#exam .option-row span.active { color: var(--brand) !important; border-color: var(--line-accent) !important; background: var(--success-soft) !important; box-shadow: none !important; }
+#plan-growth .plan-actionbar, #plan-growth .plan-task-stats > div { color: var(--text) !important; border-color: var(--line-soft) !important; background: var(--surface-2) !important; }
+#tools .tool-item { color: var(--text) !important; border-color: var(--line-soft) !important; background: var(--surface-2) !important; }
+#tools .tool-item.active { border-color: var(--line-accent) !important; background: var(--surface-active) !important; box-shadow: inset 3px 0 0 var(--brand) !important; }
+#whatsapp .whatsapp-plugin-frame { color-scheme: inherit; background: var(--surface) !important; }
+
+#daily-reports :where(.daily-report-layout, .inbox-layout, .collab-filter, .collab-reading),
+#daily-reports .collab-kpis > div {
+  color: var(--text) !important;
+  border-color: var(--line) !important;
+  background: var(--surface) !important;
+}
+#daily-reports :where(.collab-rail, .daily-report-row:hover, .inbox-message-row:hover) { background: var(--surface-2) !important; }
+#daily-reports :where(.daily-report-row.active, .inbox-message-row.active) { background: var(--surface-active) !important; box-shadow: inset 3px 0 0 var(--brand) !important; }
+#daily-reports :where(.collab-list-head, .daily-report-row, .inbox-message-row, .collab-filter label) { color: var(--text) !important; border-color: var(--line-soft) !important; }
+#daily-reports .collab-avatar { color: var(--brand) !important; border: 1px solid var(--line-accent) !important; background: var(--success-soft) !important; }
+#daily-reports :where(.daily-report-section, .report-comments-head, .report-comment) { border-color: var(--line-soft) !important; }
+#daily-reports .report-comment.reply { border-left-color: var(--line-strong) !important; }
+#daily-reports :where(.daily-report-section h3, .report-comments-head h3, .report-comment-head b) { color: var(--ink) !important; }
+#daily-reports :where(.daily-report-section p, .report-comment p) { color: var(--text) !important; }
+#daily-reports .daily-report-section.is-risk p { color: var(--rose) !important; }
+#daily-reports :where(.report-comment-head time, .daily-report-row-top time, .collab-list-head span) { color: var(--muted) !important; }
+#daily-reports .report-comment-actions button { color: var(--brand) !important; background: transparent !important; }
+#daily-reports .report-comment-composer { color: var(--text) !important; border-color: var(--line) !important; background: var(--surface-2) !important; }
+#daily-reports :where(.report-comment-composer, .daily-report-form, .internal-message-form) textarea { color: var(--text) !important; border-color: var(--line) !important; background: var(--surface-inset) !important; }
+
+#ai-config :where(.ai-subsection, .ai-instance-toolbar, .ai-apply-box, .ai-use-row, .ai-instance-row) {
+  color: var(--text) !important;
+  border-color: var(--line-soft) !important;
+  background: var(--surface-2) !important;
+  box-shadow: none !important;
+}
+#ai-config .ai-apply-box label { color: var(--muted) !important; border-color: var(--line-soft) !important; background: var(--surface-inset) !important; }
+#ai-config .ai-instance-row.active { color: var(--brand) !important; border-color: var(--line-accent) !important; background: var(--surface-active) !important; box-shadow: inset 3px 0 0 var(--brand) !important; }
+#ai-config .ai-use-row i { color: var(--brand) !important; background: var(--success-soft) !important; }
+
+#sales-distillation { --sales-ink: var(--ink); --sales-muted: var(--muted); --sales-line: var(--line); }
+#sales-distillation :where(.sales-distillation-toolbar, .sales-training-workspace, .sales-training-main,
+.sales-training-quality, .sales-training-queue, .sales-distillation-card, .sales-training-card) {
+  color: var(--text) !important;
+  border-color: var(--line) !important;
+  background: var(--surface) !important;
+  box-shadow: none !important;
+}
+#sales-distillation :where(.sales-training-quality, .sales-training-queue) { background: var(--surface-2) !important; }
+#sales-distillation .sales-distillation-empty-icon { color: var(--brand) !important; background: var(--success-soft) !important; }
+
+#agent-skills { --skill-ink: var(--ink); --skill-muted: var(--muted); --skill-line: var(--line); }
+#agent-skills :where(.agent-skills-summary, .agent-skills-workspace, .agent-skills-list-panel,
+.agent-skills-detail, .agent-tuning-result) {
+  color: var(--text) !important;
+  border-color: var(--line) !important;
+  background: var(--surface) !important;
+}
+#agent-skills .agent-skills-summary > div { color: var(--text) !important; background: var(--surface-2) !important; }
+#agent-skills .agent-skills-list-panel { background: var(--surface-2) !important; }
+#agent-skills .agent-skill-item:hover, #agent-skills .agent-skill-item.active { color: var(--text) !important; border-color: var(--line-accent) !important; background: var(--surface-active) !important; box-shadow: inset 3px 0 0 var(--brand) !important; }
+#agent-skills :where(.agent-skill-item span, .agent-skill-detail-head span, .agent-skill-markdown code) { color: var(--brand) !important; }
+#agent-skills :where(.agent-skill-item b, .agent-skill-meta b, .agent-skill-markdown, .agent-skill-markdown h2) { color: var(--text) !important; }
+#agent-skills :where(.agent-skill-version, .agent-skill-chips span, .agent-tuning-result > section) { color: var(--muted) !important; border-color: var(--line-soft) !important; background: var(--surface-2) !important; }
+
+#profile :where(.profile-hero-metrics > div, .profile-info-row, .email-status-box, .profile-setting-card, .profile-card-hero) {
+  color: var(--text) !important;
+  border-color: var(--line-soft) !important;
+  background: var(--surface-2) !important;
+  box-shadow: none !important;
+}
+#profile .email-config-reminder { color: var(--amber) !important; border-color: rgba(255,159,67,.35) !important; background: var(--warning-soft) !important; }
+#profile .profile-avatar-xl { color: var(--inverse-ink) !important; background: var(--brand) !important; box-shadow: 0 10px 24px var(--success-soft) !important; }
+
+.pipeline-strip, .opportunity-stage-grid { display: grid; grid-template-columns: repeat(5, minmax(210px, 1fr)); min-width: 0; overflow-x: auto; }
+.pipeline-strip .stage, .opportunity-stage-grid > * { min-width: 210px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2) !important; }
+.pipeline-strip .stage-head, .opportunity-stage-grid > * > header { color: var(--ink); border-bottom-color: var(--line-soft) !important; }
+.opportunity-stage { min-height: 360px; padding: 14px !important; overflow: hidden; }
+.opportunity-stage-head { position: relative; z-index: 8; }
+.opportunity-stage-controls { display: flex; align-items: center; gap: 7px; color: var(--muted); font: 700 10px var(--mono); }
+.opportunity-stage-body { min-height: 280px; display: grid; grid-template-columns: minmax(220px, .68fr) minmax(360px, 1.32fr); align-items: stretch; gap: 18px; }
+.opportunity-stage-copy { min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 18px 4px 12px; }
+.opportunity-stage-kicker { color: var(--brand); font: 700 9px var(--mono); }
+.opportunity-stage-copy h3 { max-width: 22ch; margin: 12px 0 7px; font: 600 22px/1.22 var(--font-display); }
+.opportunity-stage-copy > p { max-width: 46ch; margin: 0; color: var(--muted); font-size: 11px; }
+.opportunity-stage-facts { width: 100%; display: grid; gap: 1px; margin: 18px 0; border: 1px solid var(--line-soft); border-radius: 6px; overflow: hidden; background: var(--line-soft); }
+.opportunity-stage-facts > div { display: grid; grid-template-columns: 74px minmax(0,1fr); gap: 8px; padding: 8px 9px; background: var(--surface-2); }
+.opportunity-stage-facts dt { color: var(--faint); font-size: 9px; }
+.opportunity-stage-facts dd { min-width: 0; margin: 0; overflow: hidden; color: var(--ink); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.opportunity-deck-shell { min-width: 0; position: relative; display: grid; place-items: center; overflow: hidden; background-image: linear-gradient(var(--line-soft) 1px, transparent 1px), linear-gradient(90deg, var(--line-soft) 1px, transparent 1px); background-size: 34px 34px; }
+.opportunity-deck-shell::after { content: ""; position: absolute; inset: auto 8% 10% 8%; height: 1px; background: var(--line-strong); transform: perspective(300px) rotateX(55deg); }
+.opportunity-deck { width: 100%; min-height: 280px; display: grid; place-items: center; position: relative; z-index: 1; perspective: 1100px; }
+.opportunity-card { grid-area: 1 / 1; width: min(286px, 58%); min-height: 174px; display: grid; grid-template-columns: 1fr auto; align-content: start; gap: 7px 10px; padding: 14px; border: 1px solid var(--line-strong); border-radius: var(--radius); color: var(--text); background: rgba(24,27,26,.94); box-shadow: 0 18px 34px rgba(0,0,0,.36); text-align: left; transform-style: preserve-3d; cursor: pointer; transition: transform .22s ease, border-color .18s ease, background-color .18s ease, opacity .18s ease; }
+.opportunity-card-index { color: var(--faint); font: 700 9px var(--mono); }
+.opportunity-card-stage { justify-self: end; color: var(--muted); font-size: 9px; }
+.opportunity-card strong, .opportunity-card-company, .opportunity-card-product, .opportunity-card small { grid-column: 1 / -1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.opportunity-card strong { color: var(--ink) !important; font-size: 14px; }
+.opportunity-card-company, .opportunity-card-product, .opportunity-card small { color: var(--muted); font-size: 10px; }
+.opportunity-card > b { grid-column: 1 / -1; margin-top: 5px; color: var(--ink) !important; font: 600 20px var(--font-display); }
+.opportunity-card.is-active { z-index: 5; color: var(--inverse-ink); border-color: var(--brand-2); background: var(--brand); box-shadow: 0 0 0 1px rgba(22,255,138,.28), 0 22px 42px rgba(0,0,0,.44); transform: translateZ(48px); }
+.opportunity-card.is-active :where(strong,b,.opportunity-card-index,.opportunity-card-stage,.opportunity-card-company,.opportunity-card-product,small) { color: var(--inverse-ink) !important; }
+.opportunity-card.is-before-1 { z-index: 4; opacity: .82; transform: translateX(-38%) translateZ(-22px) rotateY(13deg) scale(.9); }
+.opportunity-card.is-after-1 { z-index: 3; opacity: .76; transform: translateX(38%) translateZ(-34px) rotateY(-13deg) scale(.88); }
+.opportunity-card.is-before-2 { z-index: 2; opacity: .42; transform: translateX(-63%) translateZ(-70px) rotateY(18deg) scale(.76); }
+.opportunity-card.is-after-2 { z-index: 1; opacity: .36; transform: translateX(63%) translateZ(-82px) rotateY(-18deg) scale(.74); }
+.opportunity-card.is-overdue:not(.is-active) { border-color: rgba(255,77,100,.48); }
+.opportunity-deck-empty { display: grid; justify-items: center; gap: 7px; color: var(--muted); text-align: center; }
+.opportunity-deck-empty svg { color: var(--brand); }
+
+.trade-timeline { position: relative; padding: 14px !important; overflow: hidden; }
+.trade-timeline-track { display: flex; min-width: 620px; padding: 4px 4px 3px; position: relative; overflow-x: auto; }
+.trade-timeline-track::before { content: ""; position: absolute; top: 19px; left: 5%; right: 5%; height: 1px; background: var(--line-strong); }
+.trade-timeline-item { position: relative; z-index: 1; flex: 1 0 138px; display: grid; grid-template-rows: 16px 12px auto; justify-items: center; gap: 5px; padding: 0 7px; color: var(--muted); font-size: 10px; text-align: center; cursor: pointer; }
+.trade-timeline-node { width: 10px; height: 10px; border: 2px solid var(--surface); border-radius: 50%; background: var(--faint); box-shadow: 0 0 0 1px var(--line-strong); }
+.trade-timeline-item:is(.is-outreach, .is-quote, .is-follow, .is-close) .trade-timeline-node { background: var(--brand); box-shadow: 0 0 0 1px var(--brand), 0 0 0 4px var(--success-soft); }
+.trade-timeline-item.is-risk .trade-timeline-node { background: var(--rose); box-shadow: 0 0 0 1px var(--rose), 0 0 0 4px var(--danger-soft); }
+.trade-timeline-item div { display: grid; gap: 2px; }
+.trade-timeline-item b { max-width: 18ch; overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.trade-timeline-item small { max-width: 18ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.timeline-empty { min-height: 100px; display: grid; flex: 1; place-items: center; gap: 5px; color: var(--faint); text-align: center; }
+
+.agent-chat-shell, .agent-skills-workspace, .sales-training-workspace, .database-workspace, .commission-shell, .doc-studio { min-width: 0; }
+.agent-chat-sidebar, .agent-chat-inspector, .commission-side, .memo-sidebar, .exam-sidebar, .collab-rail { color: var(--text) !important; border-color: var(--line) !important; background: var(--surface-2) !important; }
+.agent-chat-main, .agent-chat-messages, .agent-events, .agent-step-list, .agent-skills-list, .agent-maintenance-list, .database-stream { background: var(--surface) !important; }
+.bubble, .agent-chat-event-head, .agent-event-head, .agent-goal, .agent-plan-summary, .agent-memory-state, .agent-model-state, .agent-playbook-state { border-color: var(--line-soft) !important; background: var(--surface-2) !important; color: var(--text) !important; }
+.bubble.me, .bubble.user { background: var(--success-soft) !important; border-color: var(--line-accent) !important; }
+.agent-chat-composer { border-color: var(--line) !important; background: var(--surface-2) !important; }
+
+/* Agent workspace: replace its legacy white/blue micro-surfaces with the workstation palette. */
+#ai-agent .agent-chat-shell { color: var(--text) !important; border-color: var(--line) !important; background: var(--surface) !important; box-shadow: var(--glass-highlight), var(--shadow-soft) !important; }
+#ai-agent .agent-chat-main > header { color: var(--text) !important; border-bottom-color: var(--line) !important; background: var(--surface-glass-strong) !important; }
+#ai-agent .agent-chat-main > header b, #ai-agent .agent-chat-brand b, #ai-agent .agent-chat-side-status b,
+#ai-agent .agent-chat-welcome, #ai-agent .agent-plan-head h2, #ai-agent .agent-event-head h2,
+#ai-agent .agent-checkpoint-head b, #ai-agent .agent-sequence-head b { color: var(--ink) !important; }
+#ai-agent .agent-chat-main > header small, #ai-agent .agent-chat-brand small, #ai-agent .agent-chat-side-title,
+#ai-agent .agent-chat-side-status span, #ai-agent .agent-action-drawer > summary,
+#ai-agent .agent-action-drawer > summary span:last-child { color: var(--muted) !important; }
+#ai-agent .agent-chat-brand > span, #ai-agent .agent-chat-avatar, #ai-agent .agent-chat-welcome > span,
+#ai-agent .agent-step-index, #ai-agent .agent-workflow-preview li > span {
+  color: var(--inverse-ink) !important;
+  background: var(--brand) !important;
+}
+#ai-agent .agent-new-conversation { color: var(--brand) !important; border-color: var(--line-accent) !important; background: var(--success-soft) !important; }
+#ai-agent .agent-new-conversation:hover { border-color: var(--brand) !important; background: var(--surface-hover) !important; }
+#ai-agent .agent-conversation-item { color: var(--text) !important; }
+#ai-agent .agent-conversation-item:hover, #ai-agent .agent-conversation-item.active,
+#ai-agent .agent-quick-list button:hover, #ai-agent .agent-quick-list button.active { color: var(--brand) !important; border-color: var(--line-accent) !important; background: var(--success-soft) !important; }
+#ai-agent .agent-action-drawer { border-color: var(--line) !important; background: var(--surface) !important; }
+#ai-agent .agent-action-drawer > summary::after, #ai-agent .agent-more-tools > summary::after { color: var(--brand) !important; }
+#ai-agent .agent-action-drawer .agent-chat-inspector { border-color: var(--line) !important; background: var(--surface) !important; }
+#ai-agent .agent-more-tools, #ai-agent .agent-chat-side-status, #ai-agent .agent-chat-event-head,
+#ai-agent .agent-checkpoint-head, #ai-agent .agent-sequence-head { border-color: var(--line-soft) !important; }
+#ai-agent .agent-workflow-preview, #ai-agent .agent-mission-progress, #ai-agent .agent-checkpoint-item,
+#ai-agent .agent-sequence-card, #ai-agent .agent-maintenance-card, #ai-agent .agent-step,
+#ai-agent .agent-panel, #ai-agent .agent-history-item, #ai-agent .agent-trigger-card,
+#ai-agent .agent-memory-card, #ai-agent .agent-governance-metric, #ai-agent .agent-knowledge-row,
+#ai-agent .agent-knowledge-test, #ai-agent #agentKnowledgeTestResults button {
+  color: var(--text) !important;
+  border-color: var(--line-soft) !important;
+  background: var(--surface-2) !important;
+  box-shadow: none !important;
+}
+#ai-agent .agent-workflow-head, #ai-agent .agent-workflow-preview li + li,
+#ai-agent .agent-trigger-events, #ai-agent .agent-governance-section,
+#ai-agent .agent-sequence-approval, #ai-agent .agent-maintenance-next,
+#ai-agent .agent-maintenance-approval, #ai-agent .agent-external-preview,
+#ai-agent .agent-external-scope { border-color: var(--line-soft) !important; }
+#ai-agent .agent-workflow-head, #ai-agent .agent-maintenance-metrics span { background: var(--surface-3) !important; }
+#ai-agent .agent-sequence-track, #ai-agent .agent-maintenance-metrics { border-color: var(--line-soft) !important; background: var(--surface-3) !important; }
+#ai-agent .agent-mission-state.running > i, #ai-agent .agent-sequence-steps i.sending,
+#ai-agent .agent-online-dot, #ai-agent .agent-chat-side-status i { background: var(--brand) !important; box-shadow: 0 0 0 4px var(--success-soft) !important; }
+#ai-agent .agent-mission-state strong, #ai-agent .agent-sequence-card header small,
+#ai-agent .agent-maintenance-card header small { color: var(--brand) !important; }
+#ai-agent .agent-plan-summary { border-left-color: var(--brand) !important; }
+#ai-agent .agent-step-trace { color: var(--muted) !important; border-left-color: var(--line-strong) !important; background: var(--surface-inset) !important; }
+
+.database-status-strip, .database-execution-pane, .database-operation-pane, .database-stream-panel, .database-backup-policy { border-color: var(--line) !important; border-radius: var(--radius) !important; background: var(--surface) !important; }
+.database-progress-track, .database-total-progress { background: var(--surface-3) !important; }
+.database-progress-track i, .database-total-progress i { background: var(--brand) !important; }
+#database-maintenance :where(.database-workspace, .database-history, .database-file-picker,
+.database-table-head, .database-mode-switch, .database-run-status, .database-operation-icon) {
+  color: var(--text) !important;
+  border-color: var(--line) !important;
+  background: var(--surface-2) !important;
+  box-shadow: none !important;
+}
+#database-maintenance .database-file-picker { background: var(--surface-inset) !important; }
+#database-maintenance .database-table-head { color: var(--muted) !important; background: var(--surface-3) !important; }
+#database-maintenance .database-mode-switch button { color: var(--muted) !important; border-color: transparent !important; background: transparent !important; }
+#database-maintenance .database-mode-switch button.active { color: var(--brand) !important; border-color: var(--line-accent) !important; background: var(--success-soft) !important; }
+#database-maintenance .database-operation-icon { color: var(--brand) !important; background: var(--success-soft) !important; }
+#settings .category-item { color: var(--text) !important; border-color: var(--line-soft) !important; background: var(--surface-2) !important; box-shadow: none !important; }
+#settings .category-item :where(b, strong) { color: var(--ink) !important; }
+#settings .category-item :where(span, small, p) { color: var(--muted) !important; }
+#exam .category-item { color: var(--text) !important; border-color: var(--line-soft) !important; background: var(--surface-2) !important; box-shadow: none !important; }
+#exam .category-item.selected { border-color: var(--line-accent) !important; background: var(--surface-active) !important; box-shadow: inset 3px 0 0 var(--brand) !important; }
+#exam .category-item.exam-row.checked { border-color: rgba(255,77,100,.35) !important; background: var(--danger-soft) !important; box-shadow: inset 3px 0 0 var(--rose) !important; }
+
+.knowledge-matrix, .question-bank-list-panel, .lead-list-panel, .prospect-list-panel, .customer-list-workspace, .commission-record-panel, .doc-history-panel { border-color: var(--line) !important; border-radius: var(--radius) !important; background: var(--surface) !important; }
+.knowledge-row, .question-bank-list > *, .lead-job-list > *, .doc-list > *, .commission-rule-list > *, .commission-calc-list > * { border-color: var(--line-soft) !important; }
+.doc-preview-shell, .doc-paper { background: var(--surface-inset) !important; }
+.doc-paper { color: var(--ink) !important; }
+
+/* Data-bearing personal workspaces. */
+#reminders :where(.reminder-rule-card, .reminder-task-card) {
+  color: var(--text) !important;
+  border-color: var(--line-soft) !important;
+  background: var(--surface-2) !important;
+  box-shadow: none !important;
+}
+#reminders :where(.reminder-rule-card, .reminder-task-card):hover {
+  border-color: var(--line-accent) !important;
+  background: var(--surface-hover) !important;
+  box-shadow: none !important;
+}
+#reminders :where(.reminder-rule-heading p, .reminder-run-summary) { color: var(--muted) !important; }
+
+#memos .memo-content-box {
+  color: var(--text) !important;
+  border-color: var(--line) !important;
+  background-color: var(--surface-inset) !important;
+  background-image:
+    linear-gradient(90deg, var(--line-accent) 0 1px, transparent 1px),
+    repeating-linear-gradient(180deg, transparent 0 37px, var(--line-soft) 37px 38px) !important;
+  background-size: 100% 100%, 100% 38px !important;
+  box-shadow: var(--glass-highlight), var(--shadow-soft) !important;
+}
+#memos .memo-content-box::before { background: var(--brand) !important; }
+#memos :where(.memo-title-input, .memo-meta-input, .memo-editor) {
+  color: var(--ink) !important;
+  border-color: transparent !important;
+  background: transparent !important;
+}
+#memos :where(.memo-title-input, .memo-meta-input, .memo-editor):focus {
+  border-color: var(--line-accent) !important;
+  background: var(--surface-2) !important;
+}
+
+#question-bank :where(.question-bank-list-panel, .question-bank-editor-panel) {
+  color: var(--text) !important;
+  border-color: var(--line) !important;
+  background: var(--surface) !important;
+}
+#question-bank .question-bank-import-row {
+  border-color: var(--line) !important;
+  background: var(--surface-2) !important;
+}
+#question-bank .question-file-picker {
+  color: var(--muted) !important;
+  border-color: var(--line-strong) !important;
+  background: var(--surface-inset) !important;
+}
+#question-bank .question-file-picker b { color: var(--brand) !important; }
+#question-bank .question-bank-row {
+  color: var(--text) !important;
+  border-color: var(--line-soft) !important;
+  background: var(--surface-2) !important;
+  box-shadow: none !important;
+}
+#question-bank .question-bank-row:hover,
+#question-bank .question-bank-row.active {
+  color: var(--text) !important;
+  border-color: var(--line-accent) !important;
+  background: var(--surface-active) !important;
+  box-shadow: inset 3px 0 0 var(--brand) !important;
+}
+#question-bank .question-bank-editor-panel .form-field label { color: var(--muted) !important; }
+
+#inbox .notification-center-shell {
+  color: var(--text) !important;
+  border-color: var(--line) !important;
+  background: var(--surface) !important;
+  box-shadow: var(--glass-highlight), var(--shadow-soft) !important;
+}
+#inbox :where(.notification-center-head, .notification-message-row) { border-color: var(--line-soft) !important; }
+#inbox .notification-message-row { color: var(--text) !important; background: var(--surface) !important; }
+#inbox .notification-message-row:hover { background: var(--surface-hover) !important; }
+#inbox .notification-message-row.unread { background: var(--surface-active) !important; box-shadow: inset 3px 0 var(--brand) !important; }
+#inbox .notification-message-icon { color: var(--brand) !important; background: var(--success-soft) !important; }
+#inbox :where(.notification-center-head b, .notification-message-body > b,
+.notification-message-row.unread .notification-message-body > b) { color: var(--ink) !important; }
+#inbox :where(.notification-center-head span, .notification-message-meta,
+.notification-message-meta strong, .notification-message-body p, .notification-message-action small,
+.notification-center-empty, .notification-center-empty b) { color: var(--muted) !important; }
+#inbox .notification-message-action { color: var(--brand) !important; }
+
+/* Lead-run detail: stage, metrics, logs, sources, cleaning, candidates, and phases. */
+#lead-task-detail {
+  --run-blue: var(--brand);
+  --run-teal: var(--brand);
+  --run-green: var(--green);
+  color: var(--text) !important;
+}
+#lead-task-detail .task-run-header {
+  color: var(--text) !important;
+  border-color: var(--line) !important;
+  background: var(--surface-glass-strong) !important;
+}
+#lead-task-detail .task-run-back {
+  color: var(--muted) !important;
+  border-color: var(--line) !important;
+  background: var(--surface-2) !important;
+}
+#lead-task-detail :where(.task-run-title-line h1, .task-run-stage b, .task-run-metric b,
+.task-run-pane-head h2, .task-run-log-copy b, .task-run-insight-head h2,
+.task-run-insight-row b, .task-run-clean-stage b, .task-run-clean-reason b,
+.task-run-clean-table td b, .task-run-candidate-row b, .task-run-phase b,
+.task-run-source-name b, .task-run-strategy-item b) { color: var(--ink) !important; }
+#lead-task-detail :where(.task-run-meta, .task-run-meta code, .task-run-stage small,
+.task-run-stage p, .task-run-progress-text, .task-run-metric span, .task-run-metric small,
+.task-run-pane-head p, .task-run-log time, .task-run-log-copy span, .task-run-log-result,
+.task-run-insight-head span, .task-run-insight-row span, .task-run-insight-empty,
+.task-run-clean-actions > span, .task-run-clean-stage span, .task-run-clean-stage small,
+.task-run-clean-reason code, .task-run-clean-subhead, .task-run-clean-table td,
+.task-run-clean-table td span, .task-run-candidate-actions label,
+.task-run-candidate-actions > span, .task-run-candidate-row span, .task-run-phase small,
+.task-run-phase em, #leadTaskPhasesSummary, #leadTaskSourcesSummary,
+.task-run-source-name span, .task-run-source-step, .task-run-source-status,
+.task-run-source-count, .task-run-source-time, .task-run-strategy-item span) { color: var(--muted) !important; }
+#lead-task-detail :where(.task-run-stage, .task-run-metrics, .task-run-pane,
+.task-run-insight, .task-run-clean-report, .task-run-candidates, .task-run-sources,
+.task-run-phases, .task-run-strategy, .task-run-failure-dialog) {
+  color: var(--text) !important;
+  border-color: var(--line) !important;
+  background: var(--surface) !important;
+  box-shadow: none !important;
+}
+#lead-task-detail :where(.task-run-pane-head, .task-run-insight-head,
+.task-run-clean-subhead, .task-run-clean-table th, .task-run-stream-mode,
+.task-run-failure-head) {
+  color: var(--text) !important;
+  border-color: var(--line-soft) !important;
+  background: var(--surface-2) !important;
+}
+#lead-task-detail :where(.task-run-metric, .task-run-clean-stage, .task-run-clean-reasons,
+.task-run-clean-reason, .task-run-clean-table td, .task-run-candidate-row,
+.task-run-phase, .task-run-source-row, .task-run-strategy-item, .task-run-log,
+.task-run-insight-row) { border-color: var(--line-soft) !important; }
+#lead-task-detail .task-run-progress-track { background: var(--surface-3) !important; }
+#lead-task-detail .task-run-progress-track i { background: var(--brand) !important; }
+#lead-task-detail .task-run-stream { color: var(--text) !important; background: var(--surface-inset) !important; }
+#lead-task-detail .task-run-stream.is-verbose { background: var(--surface-inset) !important; }
+#lead-task-detail .task-run-stream-mode button { color: var(--muted) !important; }
+#lead-task-detail .task-run-stream-mode button.active {
+  color: var(--brand) !important;
+  background: var(--success-soft) !important;
+  box-shadow: none !important;
+}
+#lead-task-detail :where(.task-run-live, .task-run-live.is-verbose,
+.task-run-new-events, .task-run-phase.is-running em, .task-run-source-step.is-current,
+.task-run-clean-outcome.is-merged) { color: var(--brand) !important; }
+#lead-task-detail .task-run-new-events { border-color: var(--line-accent) !important; background: var(--surface-2) !important; }
+#lead-task-detail .task-run-log-source { color: var(--muted) !important; background: var(--neutral-soft) !important; }
+#lead-task-detail .task-run-log:is(.is-live, .is-gain) { border-left-color: var(--brand) !important; background: var(--success-soft) !important; }
+#lead-task-detail .task-run-log.is-review { border-left-color: var(--amber) !important; background: var(--warning-soft) !important; }
+#lead-task-detail .task-run-log.is-failed { border-left-color: var(--rose) !important; background: var(--danger-soft) !important; }
+#lead-task-detail .task-run-clean-table .task-run-pending-row,
+#lead-task-detail .task-run-clean-table .task-run-pending-row:hover { background: var(--surface-active) !important; }
+#lead-task-detail :where(.task-run-candidate-row.is-disabled, .task-run-phase > span) { background: var(--neutral-soft) !important; }
+#lead-task-detail :where(.task-run-candidate-actions input, .task-run-candidate-row > input,
+.task-run-clean-table [data-pending-hit-id]) { accent-color: var(--brand) !important; }
+#lead-task-detail .task-run-candidate-state { color: var(--brand) !important; background: var(--success-soft) !important; }
+#lead-task-detail .task-run-candidate-state.is-disabled { color: var(--muted) !important; background: var(--neutral-soft) !important; }
+#lead-task-detail :where(.task-run-phase.is-running > span, .task-run-source-step.is-current::before) {
+  color: var(--inverse-ink) !important;
+  background: var(--brand) !important;
+  box-shadow: 0 0 0 3px var(--success-soft) !important;
+}
+#lead-task-detail .task-run-failure-dialog pre { color: var(--text) !important; background: var(--surface-inset) !important; }
+
+/* Specialist tools must not leak the former blue brand. */
+#database-maintenance :where(.database-file-picker em, .database-run-status.is-running,
+.database-section-title button:hover, .database-table-state.is-running,
+.database-stream-line em) { color: var(--brand) !important; }
+#database-maintenance :where(.database-progress-track i, .database-total-progress i,
+.database-table-row.is-current::before) { background: var(--brand) !important; }
+#database-maintenance .database-table-row.is-current { background: var(--surface-active) !important; }
+#database-maintenance .database-stream-line.is-warning em { color: var(--amber) !important; }
+#database-maintenance .database-stream-line.is-error em { color: var(--rose) !important; }
+
+#sales-distillation :where(.sales-person-avatar, .sales-training-welcome > span) {
+  color: var(--inverse-ink) !important;
+  background: var(--brand) !important;
+}
+#sales-distillation :where(.sales-section-title span, .sales-playbook-row b,
+.sales-training-progress strong, .sales-training-event b) { color: var(--brand) !important; }
+#sales-distillation :where(.sales-training-progress > span i, .sales-training-queue-item.running i) { background: var(--brand) !important; }
+#sales-distillation :where(.sales-training-stage.running, .sales-training-sample,
+.sales-quality-metric) { color: var(--text) !important; border-color: var(--line-soft) !important; background: var(--surface-2) !important; }
+
+#agent-skills .agent-skills-welcome > span {
+  color: var(--inverse-ink) !important;
+  background: var(--brand) !important;
+}
+#agent-skills :where(.agent-tuning-command input, .agent-skills-filter input) {
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+  background: var(--surface-inset) !important;
+}
+#agent-skills :where(.agent-tuning-command input, .agent-skills-filter input):focus {
+  border-color: var(--brand) !important;
+  box-shadow: var(--shadow-focus) !important;
+}
+
+.dashboard-operations { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--line); }
+.dashboard-operations > * { min-width: 0; min-height: 92px; padding: 13px; background: var(--surface) !important; }
+.dashboard-operations > *:hover { background: var(--surface-hover) !important; }
+
+@media (max-width: 1179px) {
+  .dashboard-grid, .content-grid, .customer-content-grid, .lead-result-layout, .report-summary,
+  .knowledge-grid, .exam-grid, .tools-grid, .settings-grid, .profile-grid, .commission-grid,
+  .commission-hero, .doc-studio, .daily-report-layout, .prospect-list-layout, .database-workspace,
+  .agent-chat-shell, .agent-skills-workspace, .sales-training-workspace { grid-template-columns: minmax(0, 1fr) !important; }
+  .pipeline-strip, .opportunity-stage-grid { grid-template-columns: repeat(5, minmax(210px, 1fr)); }
+  .opportunity-stage-body { grid-template-columns: minmax(200px, .6fr) minmax(330px, 1.4fr); }
+}
+
+@media (max-width: 767px) {
+  .page-head { display: grid; gap: 12px; }
+  .head-actions { justify-content: stretch; }
+  .head-actions .btn { flex: 1 1 auto; }
+  .kpis, .commission-kpis, .report-hero-metrics, .focus-metrics, .prospect-performance-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .pipeline-strip, .opportunity-stage-grid { display: flex; scroll-snap-type: x mandatory; }
+  .pipeline-strip .stage, .opportunity-stage-grid > * { flex: 0 0 min(84vw, 300px); scroll-snap-align: start; }
+  .dashboard-operations { grid-template-columns: 1fr; }
+  .opportunity-stage { min-height: 0; }
+  .opportunity-stage-body { grid-template-columns: 1fr; }
+  .opportunity-stage-copy { padding: 8px 0 0; }
+  .opportunity-deck { min-height: 238px; }
+  .opportunity-card { width: min(248px, 70%); min-height: 154px; }
+}

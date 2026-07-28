@@ -5,27 +5,27 @@ export default defineConfig({
   timeout: 30_000,
   expect: { timeout: 8_000 },
   use: {
-    baseURL: "http://127.0.0.1:5288",
+    baseURL: "http://127.0.0.1:52777",
     trace: "retain-on-failure"
   },
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"], channel: "chrome" }
+      use: { ...devices["Desktop Chrome"] }
     }
   ],
   webServer: [
     {
-      command: "NODE_ENV=e2e CRM_STORE=memory PORT=4288 npm run dev --workspace backend",
+      command: "cross-env NODE_ENV=e2e CRM_STORE=memory PORT=42777 npm run dev --workspace backend",
       cwd: "..",
-      url: "http://127.0.0.1:4288/api/health",
+      url: "http://127.0.0.1:42777/api/health",
       reuseExistingServer: false,
       timeout: 20_000
     },
     {
-      command: "VITE_API_TARGET=http://127.0.0.1:4288 npm run dev --workspace frontend -- --port 5288",
+      command: "cross-env VITE_API_TARGET=http://127.0.0.1:42777 npm run dev --workspace frontend -- --port 52777",
       cwd: "..",
-      url: "http://127.0.0.1:5288/",
+      url: "http://127.0.0.1:52777/",
       reuseExistingServer: false,
       timeout: 20_000
     }

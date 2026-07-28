@@ -19,8 +19,15 @@ import {
   type MysqlDumpBatch,
   type MysqlDumpPlan
 } from "./mysql-dump-import";
+import {
+  hydrateIcons,
+  initUiRuntime,
+  setIntelligenceContext,
+  type IntelligenceContext
+} from "./ui-runtime";
 
 echarts.use([LineChart, GridComponent, TooltipComponent, SVGRenderer]);
+initUiRuntime();
 
 let dashboardLeadFunnelChart: ReturnType<typeof echarts.init> | null = null;
 let dashboardLeadFunnelResizeObserver: ResizeObserver | null = null;
@@ -28,6 +35,7 @@ let dashboardRefreshPromise: Promise<void> | null = null;
 let customerMapController: CustomerMapController | null = null;
 let customerMapRegion: CustomerMapRegion | null = null;
 let customerMapLoading = false;
+let dashboardOpportunityId: string | null = null;
 const DASHBOARD_LIVE_REFRESH_MS = 10_000;
 
 interface User {
@@ -5253,6 +5261,331 @@ function renderDashboard(summary: DashboardSummary, todos: Todo[], customers: Cu
   renderDashboardControls();
   renderDashboardAgent(state.agentRun);
   renderMorningPanel(summary);
+  renderDashboardOpportunityStage(summary, todos, customers);
+  renderTradeTimeline(todos, customers);
+  hydrateIcons(qs<HTMLElement>("#dashboard") || undefined);
+}
+
+function activeDashboardDeals() {
+  return state.deals
+    .filter((deal) => !deal.archivedAt && deal.stage !== "成交" && deal.stage !== "丢单")
+    .sort((left, right) => {
+      const leftOverdue = Boolean(left.nextActionAt && left.nextActionAt < todayDateInput());
+      const rightOverdue = Boolean(right.nextActionAt && right.nextActionAt < todayDateInput());
+      if (leftOverdue !== rightOverdue) return rightOverdue ? 1 : -1;
+      return right.amount - left.amount;
+    })
+    .slice(0, 5);
+}
+
+function dashboardOpportunitySlot(index: number, activeIndex: number) {
+  const delta = index - activeIndex;
+  if (delta <= -2) return "is-before-2";
+  if (delta === -1) return "is-before-1";
+  if (delta === 0) return "is-active";
+  if (delta === 1) return "is-after-1";
+  return "is-after-2";
+}
+
+function renderDashboardOpportunityStage(summary: DashboardSummary, todos: Todo[], customers: Customer[]) {
+  const deck = qs<HTMLElement>("#opportunityDeck");
+  const title = qs<HTMLElement>("#opportunityStageTitle");
+  const description = qs<HTMLElement>("#opportunityStageSummary");
+  const facts = qs<HTMLElement>("#opportunityStageFacts");
+  const position = qs<HTMLElement>("#opportunityDeckPosition");
+  const openButton = qs<HTMLButtonElement>("#opportunityStageOpen");
+  if (!deck || !title || !description || !facts || !position || !openButton) return;
+
+  const deals = activeDashboardDeals();
+  if (!deals.some((deal) => deal.id === dashboardOpportunityId)) dashboardOpportunityId = deals[0]?.id || null;
+  const activeIndex = Math.max(0, deals.findIndex((deal) => deal.id === dashboardOpportunityId));
+  const selected = deals[activeIndex];
+
+  if (!selected) {
+    deck.innerHTML = `<div class="opportunity-deck-empty"><i data-lucide="circle-check"></i><b>当前没有活跃商机</b><span>从线索或客户页面创建商机后，将在这里进入推进矩阵。</span></div>`;
+    deck.removeAttribute("aria-activedescendant");
+    title.textContent = "当前机会已处理完毕";
+    description.textContent = "可以从自动获客或客户列表继续建立新的业务机会。";
+    facts.innerHTML = `<div><dt>活跃商机</dt><dd>0</dd></div><div><dt>待办</dt><dd>${todos.filter((todo) => !todo.done).length}</dd></div><div><dt>风险</dt><dd>${money(summary.briefing.riskAmount)}</dd></div>`;
+    position.textContent = "0 / 0";
+    openButton.disabled = true;
+    updateDashboardIntelligence(summary);
+    hydrateIcons(deck);
+    return;
+  }
+
+  const selectedCustomer = customers.find((customer) => customer.id === selected.customerId);
+  deck.innerHTML = deals.map((deal, index) => {
+    const customer = customers.find((item) => item.id === deal.customerId);
+    const overdue = Boolean(deal.nextActionAt && deal.nextActionAt < todayDateInput());
+    const selectedState = index === activeIndex;
+    return `<button class="opportunity-card ${dashboardOpportunitySlot(index, activeIndex)}${overdue ? " is-overdue" : ""}" id="opportunity-card-${index}" type="button" role="option" aria-selected="${selectedState}" data-opportunity-id="${escapeHtml(deal.id)}">
+      <span class="opportunity-card-index">${String(index + 1).padStart(2, "0")}</span>
+      <span class="opportunity-card-stage">${escapeHtml(deal.stage)}</span>
+      <strong>${escapeHtml(deal.title)}</strong>
+      <span class="opportunity-card-company">${escapeHtml(customer?.company || "客户待确认")}</span>
+      <span class="opportunity-card-product">${escapeHtml(deal.product || "产品待维护")}</span>
+      <b>${escapeHtml(dealMoney(deal.amount, deal.currency))}</b>
+      <small>${overdue ? "已逾期 · " : ""}${escapeHtml(deal.nextAction || "安排下一步动作")}</small>
+    </button>`;
+  }).join("");
+  deck.setAttribute("aria-activedescendant", `opportunity-card-${activeIndex}`);
+  title.textContent = selected.title;
+  description.textContent = selected.nextAction || "等待安排下一步业务动作";
+  facts.innerHTML = `
+    <div><dt>客户</dt><dd>${escapeHtml(selectedCustomer?.company || "待确认")}</dd></div>
+    <div><dt>阶段 / 金额</dt><dd>${escapeHtml(selected.stage)} · ${escapeHtml(dealMoney(selected.amount, selected.currency))}</dd></div>
+    <div><dt>下一节点</dt><dd>${escapeHtml(selected.nextActionAt || selected.expectedCloseAt || "待安排")}</dd></div>`;
+  position.textContent = `${activeIndex + 1} / ${deals.length}`;
+  openButton.disabled = false;
+
+  const selectByIndex = (nextIndex: number) => {
+    const normalized = (nextIndex + deals.length) % deals.length;
+    dashboardOpportunityId = deals[normalized].id;
+    renderDashboardOpportunityStage(summary, todos, customers);
+  };
+  qsa<HTMLButtonElement>("[data-opportunity-id]", deck).forEach((button, index) => {
+    button.addEventListener("click", () => selectByIndex(index));
+    button.addEventListener("dblclick", () => activateNavView("pipeline", () => openDealDrawer(deals[index].id)));
+  });
+  deck.onkeydown = (event) => {
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      selectByIndex(activeIndex - 1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      selectByIndex(activeIndex + 1);
+    } else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      activateNavView("pipeline", () => openDealDrawer(selected.id));
+    }
+  };
+  const previous = qs<HTMLButtonElement>("#opportunityDeckPrevious");
+  const next = qs<HTMLButtonElement>("#opportunityDeckNext");
+  if (previous) previous.onclick = () => selectByIndex(activeIndex - 1);
+  if (next) next.onclick = () => selectByIndex(activeIndex + 1);
+  openButton.onclick = () => activateNavView("pipeline", () => openDealDrawer(selected.id));
+  updateDashboardIntelligence(summary, selected, selectedCustomer);
+  hydrateIcons(deck);
+}
+
+type TradeTimelineKind = "outreach" | "quote" | "follow" | "close";
+
+function tradeTimelineKind(title: string): TradeTimelineKind {
+  if (/报价|quote|pricing/iu.test(title)) return "quote";
+  if (/外联|联系|触达|邮件|电话|开发信|outreach|contact|email|call/iu.test(title)) return "outreach";
+  return "follow";
+}
+
+function tradeTimelineDateKey(value: string) {
+  return /^\d{4}-\d{2}-\d{2}/u.test(value) ? value.slice(0, 10) : "";
+}
+
+function tradeTimelineEndDate(start: string) {
+  const date = new Date(`${start}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + 30);
+  return date.toISOString().slice(0, 10);
+}
+
+function renderTradeTimeline(todos: Todo[], customers: Customer[]) {
+  const track = qs<HTMLElement>("#tradeTimelineTrack");
+  if (!track) return;
+  const windowStart = todayDateInput();
+  const windowEnd = tradeTimelineEndDate(windowStart);
+  const inWindow = (date: string) => {
+    const key = tradeTimelineDateKey(date);
+    return Boolean(key && key >= windowStart && key <= windowEnd);
+  };
+  const dealEvents = activeDashboardDeals().flatMap((deal) => {
+    const customer = customers.find((item) => item.id === deal.customerId);
+    const common = { dealId: deal.id, company: customer?.company || "客户待确认" };
+    return [
+      deal.nextActionAt ? {
+        ...common,
+        date: deal.nextActionAt,
+        title: deal.nextAction || "商机跟进",
+        kind: tradeTimelineKind(deal.nextAction || "商机跟进")
+      } : null,
+      deal.expectedCloseAt ? {
+        ...common,
+        date: deal.expectedCloseAt,
+        title: `${deal.title} · 预计成交`,
+        kind: "close" as const
+      } : null
+    ].filter(Boolean) as Array<{ dealId: string; company: string; date: string; title: string; kind: TradeTimelineKind }>;
+  });
+  const todoEvents = todos
+    .filter((todo) => !todo.done && todo.dueAt && inWindow(todo.dueAt))
+    .slice(0, 5)
+    .map((todo) => ({
+      dealId: todo.dealId || "",
+      company: todo.related || "本人待办",
+      date: todo.dueAt,
+      title: todo.title,
+      kind: tradeTimelineKind(todo.title)
+    }));
+  const events = [...dealEvents, ...todoEvents]
+    .filter((event) => inWindow(event.date))
+    .sort((left, right) => left.date.localeCompare(right.date))
+    .slice(0, 10);
+  track.innerHTML = events.length ? events.map((event) => `<article class="trade-timeline-item is-${event.kind}"${event.dealId ? ` data-timeline-deal="${escapeHtml(event.dealId)}"` : ""}>
+    <time>${escapeHtml(event.date.slice(0, 10))}</time><span class="trade-timeline-node"></span>
+    <div><b>${escapeHtml(event.title)}</b><small>${escapeHtml(event.company)}</small></div>
+  </article>`).join("") : `<div class="timeline-empty"><i data-lucide="route"></i><b>未来 30 天暂无推进节点</b><span>维护带日期的待办、商机下一动作或预计成交日期后将在此显示。</span></div>`;
+  qsa<HTMLElement>("[data-timeline-deal]", track).forEach((node) => {
+    node.addEventListener("click", () => activateNavView("pipeline", () => openDealDrawer(node.dataset.timelineDeal || "")));
+  });
+  hydrateIcons(track);
+}
+
+function updateDashboardIntelligence(summary: DashboardSummary, deal?: Deal, customer?: Customer) {
+  if (qs<HTMLElement>(".view.active")?.id !== "dashboard") return;
+  const context: IntelligenceContext = deal ? {
+    title: deal.title,
+    status: { label: `${deal.stage} · ${dealMoney(deal.amount, deal.currency)}`, detail: deal.nextAction || "下一动作待维护" },
+    facts: [
+      { label: "客户", value: customer?.company || "待确认" },
+      { label: "下一动作", value: deal.nextActionAt || "待安排" },
+      { label: "预计成交", value: deal.expectedCloseAt || "待评估" }
+    ],
+    evidence: [
+      { label: "阶段记录", detail: `最近更新 ${formatDateTime(deal.stageChangedAt)}` },
+      { label: "经营快照", detail: `全局风险 ${money(summary.briefing.riskAmount)}，${summary.metrics.overdueTodos} 项逾期待办` }
+    ],
+    suggestions: [
+      { title: "优先完成下一动作", detail: deal.nextAction || "补充客户确认事项与目标日期" },
+      { title: "核对成交条件", detail: "确认产品、数量、价格、付款与交期证据。" }
+    ],
+    actions: [
+      { id: `open-deal:${deal.id}`, label: "打开商机" },
+      { id: `open-customer:${deal.customerId}`, label: "查看客户" }
+    ]
+  } : {
+    title: "今日经营情报",
+    status: { label: "Agent 在线", detail: summary.briefing.title },
+    facts: [
+      { label: "高风险金额", value: money(summary.briefing.riskAmount) },
+      { label: "逾期待办", value: `${summary.metrics.overdueTodos} 项` },
+      { label: "新增线索", value: `${summary.leadFunnel.todayAdded} 条` }
+    ],
+    evidence: [summary.briefing.basis],
+    suggestions: [summary.briefing.action, summary.briefing.impact],
+    actions: [{ id: "view:lead-finder", label: "开始搜客" }]
+  };
+  setIntelligenceContext(context);
+}
+
+const viewIntelligenceMeta: Record<string, { title: string; detail: string; suggestion: string }> = {
+  dashboard: { title: "今日经营情报", detail: "聚合待办、风险、商机与 Agent 动态", suggestion: "先处理逾期动作，再推进高金额机会。" },
+  "lead-finder": { title: "自动获客情报", detail: "搜索来源、候选质量与清洗进度", suggestion: "优先复核证据完整且 ICP 分数较高的候选。" },
+  "prospect-list": { title: "搜客候选情报", detail: "候选池、重复状态与触达准备度", suggestion: "补齐联系人证据后再同步到正式线索。" },
+  leads: { title: "线索推进情报", detail: "来源证据、意向与下一跟进动作", suggestion: "把有明确需求和时间窗口的线索转为客户。" },
+  customers: { title: "客户经营情报", detail: "健康度、商机、跟进与资料完整度", suggestion: "优先补齐低健康客户的下一动作和关键联系人。" },
+  "customer-pool": { title: "客户公池情报", detail: "释放原因、可认领客户与归属状态", suggestion: "认领前核对历史跟进与当前业务冲突。" },
+  pipeline: { title: "商机管道情报", detail: "阶段、金额、逾期与预计成交", suggestion: "优先推动已报价、样品和谈判阶段的下一节点。" },
+  reminders: { title: "跟进提醒情报", detail: "到期、逾期、规则与执行结果", suggestion: "避免重复提醒，并为高风险客户保留明确日期。" },
+  whatsapp: { title: "沟通情报", detail: "客户会话、未读消息与触达记录", suggestion: "回复前先核对客户阶段和最近承诺。" },
+  wecom: { title: "企业微信情报", detail: "内部协作消息与客户关联", suggestion: "将关键沟通结论沉淀到客户跟进记录。" },
+  reports: { title: "经营报表情报", detail: "团队趋势、漏斗效率与风险分布", suggestion: "对异常下降指标追溯到客户和商机明细。" },
+  "daily-reports": { title: "团队日报情报", detail: "成员进展、阻塞与次日计划", suggestion: "对重复阻塞项明确负责人和截止日期。" },
+  "sales-distillation": { title: "销售训练情报", detail: "优秀案例、能力差距与训练路径", suggestion: "把高频异议提炼为可复用的话术和证据。" },
+  commission: { title: "提成经营情报", detail: "销售记录、计算结果与审核状态", suggestion: "确认成交口径和回款依据后再进入审核。" },
+  documents: { title: "单据情报", detail: "PI、CI、报关资料与版本关系", suggestion: "生成前核对客户抬头、贸易条款与产品数据。" },
+  knowledge: { title: "资料库情报", detail: "知识资产、发布状态与责任人", suggestion: "优先更新被销售任务高频引用的过期资料。" },
+  exam: { title: "考试情报", detail: "题库、通过率与知识缺口", suggestion: "针对低通过知识点安排短周期复训。" },
+  memos: { title: "备忘情报", detail: "个人草稿、置顶事项与关联业务", suggestion: "把可执行事项转成有日期的待办。" },
+  cases: { title: "案例情报", detail: "成交案例、关键动作与复用条件", suggestion: "为案例补充行业、产品和客户异议标签。" },
+  problems: { title: "问题清单情报", detail: "业务问题、责任人和解决状态", suggestion: "将长期未解决问题拆为具体行动和验收标准。" },
+  "plan-growth": { title: "计划任务情报", detail: "训练、搜客、触达与执行模板", suggestion: "先补齐前置知识，再批量推送可执行任务。" },
+  competitors: { title: "竞品情报", detail: "竞品定位、市场和应对策略", suggestion: "以客户证据更新差异化卖点，避免空泛比较。" },
+  imports: { title: "数据导入情报", detail: "任务进度、校验和错误行", suggestion: "先处理字段映射和重复项，再写入主库。" },
+  tools: { title: "工具情报", detail: "OCR、文件处理与运行状态", suggestion: "对失败任务保留原始文件和错误依据。" },
+  "ai-agent": { title: "Agent 运行情报", detail: "任务步骤、工具调用、证据与预算", suggestion: "关键写入动作必须保留人工确认和执行记录。" },
+  "agent-skills": { title: "Agent Skills 情报", detail: "技能状态、工具引用与适用场景", suggestion: "只启用证据充分且权限边界清晰的技能。" },
+  "ai-config": { title: "模型连接情报", detail: "协议、模型、连接状态与配置安全", suggestion: "先保存配置，再使用同一配置 ID 进行连接测试。" },
+  settings: { title: "系统设置情报", detail: "账号、团队、权限与业务规则", suggestion: "变更权限前核对数据可见范围和审计影响。" },
+  "database-maintenance": { title: "数据库维护情报", detail: "备份、迁移、校验与执行日志", suggestion: "执行写入前确认备份、校验和与回滚路径。" },
+  profile: { title: "个人工作区情报", detail: "账号资料、发件身份与偏好", suggestion: "保持发件人、签名和 SMTP 身份一致。" }
+};
+
+function syncViewIntelligence(view: string) {
+  if (view === "dashboard" && state.summary) {
+    const selected = activeDashboardDeals().find((deal) => deal.id === dashboardOpportunityId);
+    updateDashboardIntelligence(state.summary, selected, state.customers.find((customer) => customer.id === selected?.customerId));
+    return;
+  }
+  const meta = viewIntelligenceMeta[view] || { title: "业务情报", detail: "当前模块的状态与操作建议", suggestion: "选择数据记录后查看更具体的证据和建议。" };
+  const counts: Record<string, string> = {
+    customers: `${state.customers.length} 个客户`, leads: `${state.leads.length} 条线索`, pipeline: `${activeDashboardDeals().length} 个活跃商机`,
+    "lead-finder": `${state.websiteOpportunities.length} 个候选`, "prospect-list": `${state.websiteOpportunities.length} 个候选`, reminders: `${state.todos.filter((todo) => !todo.done).length} 项待处理`,
+    documents: `${state.tradeDocuments.length} 份单据`, knowledge: `${state.knowledgeAssets.length} 项资料`, exam: `${state.exams.length} 场考试`,
+    "ai-agent": state.agentRun ? agentRunStatusLabel(state.agentRun.status) : "Agent 待命", "agent-skills": `${state.agentSkills.length} 个技能`, "ai-config": `${state.aiConfigs.length} 套配置`
+  };
+  setIntelligenceContext({
+    title: meta.title,
+    status: { label: counts[view] || "工作区已就绪", detail: meta.detail },
+    facts: [
+      { label: "当前模块", value: qs<HTMLElement>(`#${CSS.escape(view)} .page-head h1`)?.textContent?.trim() || meta.title },
+      { label: "数据范围", value: state.user?.role === "sales" ? "本人业务" : state.user?.role === "manager" ? "团队业务" : "全局业务" }
+    ],
+    suggestions: [meta.suggestion],
+    actions: view === "ai-agent" ? [] : [{ id: "view:ai-agent", label: "交给 Agent 分析" }]
+  });
+}
+
+function setCustomerIntelligenceContext(customer: Customer) {
+  if (qs<HTMLElement>(".view.active")?.id !== "customers") return;
+  setIntelligenceContext({
+    title: customer.company,
+    status: { label: `${customer.pipelineStage || "暂无活跃商机"} · 健康度 ${customer.health}%`, detail: customer.nextReminder || "下一提醒待安排" },
+    facts: [
+      { label: "联系人", value: customer.contact || "待维护" },
+      { label: "国家", value: customer.country || "待维护" },
+      { label: "在手商机", value: `${customer.activeDealCount || 0} 个 · ${money(customer.pipelineAmount || 0)}` }
+    ],
+    evidence: (customer.activities || []).slice(-2).reverse().map((activity) => ({ label: customerActivityLabel(activity.type), detail: `${activity.content} · ${formatDateTime(activity.createdAt)}` })),
+    suggestions: [customer.health < 60 ? "客户健康度偏低，优先补充下一动作并核对联系人。" : "保持当前跟进节奏，并确认商机成交条件。"],
+    actions: [{ id: `open-customer:${customer.id}`, label: "打开客户详情" }]
+  });
+}
+
+function setLeadIntelligenceContext(lead: Lead) {
+  if (qs<HTMLElement>(".view.active")?.id !== "leads") return;
+  setIntelligenceContext({
+    title: lead.company,
+    status: { label: LEAD_STATUS_LABEL[lead.status] || lead.status, detail: `${sourceTypeText(lead.sourceType)} · ${lead.country || "国家待确认"}` },
+    facts: [
+      { label: "联系人", value: lead.contact || "待补齐" },
+      { label: "预估金额", value: amount(lead.estimatedAmount || 0) },
+      { label: "来源", value: lead.sourceChannel || lead.source || "未标注" }
+    ],
+    evidence: [lead.sourceUrl || lead.sourceCampaign || "来源证据待补齐"],
+    suggestions: [lead.convertedCustomerId ? "线索已转客户，继续从客户和商机推进。" : "核对需求、联系人和下一跟进日期后再转为客户。"],
+    actions: [{ id: `open-lead:${lead.id}`, label: "打开线索详情" }]
+  });
+}
+
+function handleIntelligenceAction(event: Event) {
+  const actionId = (event as CustomEvent<{ actionId?: string }>).detail?.actionId || "";
+  if (actionId.startsWith("view:")) {
+    activateNavView(actionId.slice(5));
+    return;
+  }
+  if (actionId.startsWith("open-deal:")) {
+    activateNavView("pipeline", () => openDealDrawer(actionId.slice(10)));
+    return;
+  }
+  if (actionId.startsWith("open-customer:")) {
+    const customer = state.customers.find((item) => item.id === actionId.slice(14));
+    if (!customer) return;
+    activateNavView("customers", () => {
+      state.selectedCustomerId = customer.id;
+      renderCustomerDrawer(customer);
+      openCustomerDrawer();
+    });
+    return;
+  }
+  if (actionId.startsWith("open-lead:")) activateNavView("leads", () => void openLead(actionId.slice(10)));
 }
 
 function dashboardMoneyText(rows: Array<{ currency: string; amount: number }>) {
@@ -5354,22 +5687,29 @@ function renderLeadFunnel(summary: DashboardSummary) {
     funnel.innerHTML = `<div class="todo-history-empty">线索漏斗数据更新中</div>`;
     return;
   }
+  const rootStyles = window.getComputedStyle(document.documentElement);
+  const themeColor = (name: string, fallback: string) => rootStyles.getPropertyValue(name).trim() || fallback;
+  const isLightTheme = document.documentElement.dataset.theme === "light";
+  const brandColor = themeColor("--brand", isLightTheme ? "#008f4c" : "#00e875");
+  const amberColor = themeColor("--amber", "#ff9f43");
+  const inkColor = themeColor("--ink", isLightTheme ? "#18201d" : "#f2f4f3");
+  const mutedColor = themeColor("--muted", isLightTheme ? "#69756f" : "#a1a7a4");
+  const surfaceColor = themeColor("--surface", isLightTheme ? "#ffffff" : "#0a0c0c");
   const colors: Record<string, string> = {
-    entered: "#3157d5",
-    pending: "#d58a12",
-    valid: "#168f86",
-    customer: "#2f8f67",
-    deal: "#237451"
+    entered: brandColor,
+    pending: amberColor,
+    valid: brandColor,
+    customer: brandColor,
+    deal: brandColor
   };
   funnel.innerHTML = `
     <div class="lead-funnel-chart-wrap">
       <div class="lead-funnel-chart" data-lead-funnel-chart role="img" aria-label="线索从进入系统、清洗到转为客户和商机的真实转化曲线"></div>
-      <span class="lead-funnel-travel-light" data-lead-funnel-light aria-hidden="true"></span>
     </div>
     <div class="lead-funnel-stage-list" aria-label="线索漏斗阶段">
       ${data.stages.map((stage, index) => `
         <button type="button" class="lead-funnel-stage-row" data-lead-funnel-key="${escapeHtml(stage.key)}" aria-label="${escapeHtml(stage.label)} ${stage.count} 条，占进入系统 ${stage.conversionRate}%">
-          <span class="lead-funnel-stage-dot" style="--stage-color:${colors[stage.key] || "#3157d5"}" aria-hidden="true"></span>
+          <span class="lead-funnel-stage-dot" style="--stage-color:${colors[stage.key] || brandColor}" aria-hidden="true"></span>
           <span>${escapeHtml(stage.label)}</span>
           <small>${index === 0 ? "总量" : `${stage.conversionRate}%`}</small>
         </button>
@@ -5406,7 +5746,7 @@ function renderLeadFunnel(summary: DashboardSummary) {
       tooltip: {
         trigger: "item",
         confine: true,
-        backgroundColor: "#172033",
+        backgroundColor: isLightTheme ? "#18201d" : "#0e1010",
         borderWidth: 0,
         padding: [8, 10],
         textStyle: { color: "#ffffff", fontSize: 12 },
@@ -5438,24 +5778,24 @@ function renderLeadFunnel(summary: DashboardSummary) {
         connectNulls: true,
         lineStyle: {
           width: 2,
-          color: "#8197c8",
+          color: mutedColor,
           cap: "round",
           shadowBlur: 3,
-          shadowColor: "rgba(64, 88, 145, .11)"
+          shadowColor: isLightTheme ? "rgba(0, 143, 76, .12)" : "rgba(0, 232, 117, .12)"
         },
         areaStyle: {
           opacity: 1,
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: "rgba(81, 106, 170, .075)" },
-            { offset: 0.72, color: "rgba(81, 106, 170, .018)" },
-            { offset: 1, color: "rgba(49, 87, 213, 0)" }
+            { offset: 0, color: isLightTheme ? "rgba(0, 143, 76, .11)" : "rgba(0, 232, 117, .09)" },
+            { offset: 0.72, color: isLightTheme ? "rgba(0, 143, 76, .025)" : "rgba(0, 232, 117, .018)" },
+            { offset: 1, color: "rgba(0, 232, 117, 0)" }
           ])
         },
         label: {
           show: true,
           position: "top",
           distance: 7,
-          color: "#172033",
+          color: inkColor,
           fontSize: 13,
           fontWeight: 700,
           formatter: (params: { value: number }) => String(params.value)
@@ -5465,23 +5805,24 @@ function renderLeadFunnel(summary: DashboardSummary) {
           focus: "self",
           itemStyle: {
             borderWidth: 3,
-            borderColor: "#ffffff",
+            borderColor: surfaceColor,
             shadowBlur: 12,
-            shadowColor: "rgba(23, 32, 51, .22)"
+            shadowColor: isLightTheme ? "rgba(24, 32, 29, .18)" : "rgba(0, 0, 0, .32)"
           }
         },
-        data: data.stages.map((stage) => ({
+        data: data.stages.map((stage, index) => ({
           value: stage.count,
           name: stage.label,
           key: stage.key,
           label: stage.label,
           conversionRate: stage.conversionRate,
           itemStyle: {
-            color: colors[stage.key] || "#3157d5",
+            color: colors[stage.key] || brandColor,
+            opacity: stage.key === "pending" ? 1 : 0.58 + (index * 0.1),
             borderWidth: 2,
-            borderColor: "#ffffff",
+            borderColor: surfaceColor,
             shadowBlur: stage.key === "pending" ? 8 : 4,
-            shadowColor: `${colors[stage.key] || "#3157d5"}55`
+            shadowColor: colors[stage.key] || brandColor
           }
         }))
       }]
@@ -5490,19 +5831,11 @@ function renderLeadFunnel(summary: DashboardSummary) {
       const stage = params.data as { key?: string } | undefined;
       openLeadFunnelStage(stage?.key || "entered");
     });
-    const travelLight = qs<HTMLElement>("[data-lead-funnel-light]", funnel);
-    const positionTravelLight = () => {
+    const resizeChart = () => {
       chart.resize();
-      if (!travelLight || prefersReducedMotion) return;
-      travelLight.style.offsetPath = buildLeadFlowMotionPath(
-        chartHost.clientWidth,
-        chartHost.clientHeight,
-        data.stages.map((stage) => stage.count),
-        Math.max(2, Math.ceil(maxCount * 1.28))
-      );
     };
-    positionTravelLight();
-    dashboardLeadFunnelResizeObserver = new ResizeObserver(positionTravelLight);
+    resizeChart();
+    dashboardLeadFunnelResizeObserver = new ResizeObserver(resizeChart);
     dashboardLeadFunnelResizeObserver.observe(chartHost);
   }
 
@@ -5511,33 +5844,6 @@ function renderLeadFunnel(summary: DashboardSummary) {
       openLeadFunnelStage(button.dataset.leadFunnelKey || "entered");
     });
   });
-}
-
-function buildLeadFlowMotionPath(width: number, height: number, values: number[], maxValue: number) {
-  const left = 22;
-  const right = 22;
-  const top = 28;
-  const bottom = 8;
-  const plotWidth = Math.max(1, width - left - right);
-  const plotHeight = Math.max(1, height - top - bottom);
-  const points = values.map((value, index) => ({
-    x: left + (values.length === 1 ? plotWidth / 2 : (index * plotWidth) / (values.length - 1)),
-    y: top + (1 - value / maxValue) * plotHeight
-  }));
-  if (!points.length) return "none";
-  let path = `M ${points[0].x.toFixed(2)} ${points[0].y.toFixed(2)}`;
-  for (let index = 0; index < points.length - 1; index += 1) {
-    const previous = points[index - 1] || points[index];
-    const current = points[index];
-    const next = points[index + 1];
-    const after = points[index + 2] || next;
-    const control1X = current.x + (next.x - previous.x) / 10;
-    const control1Y = current.y + (next.y - previous.y) / 10;
-    const control2X = next.x - (after.x - current.x) / 10;
-    const control2Y = next.y - (after.y - current.y) / 10;
-    path += ` C ${control1X.toFixed(2)} ${control1Y.toFixed(2)}, ${control2X.toFixed(2)} ${control2Y.toFixed(2)}, ${next.x.toFixed(2)} ${next.y.toFixed(2)}`;
-  }
-  return `path("${path}")`;
 }
 
 function openLeadFunnelStage(key: string) {
@@ -6668,6 +6974,7 @@ function renderLeadDrawer(
 ) {
   const drawer = qs<HTMLElement>("#leadDrawer");
   if (!drawer) return;
+  setLeadIntelligenceContext(lead);
   const sourceProspect = state.websiteOpportunities.find((item) => item.leadId === lead.id);
   const inTrash = Boolean(lead.deletedAt);
   const sourceEvent = sourceEvents[0];
@@ -8210,6 +8517,7 @@ function renderCustomerWorldClock(customer: Customer) {
 function renderCustomerDrawer(customer?: Customer) {
   const drawer = qs<HTMLElement>("#customerDrawer");
   if (!drawer || !customer) return;
+  setCustomerIntelligenceContext(customer);
   const billingName = customer.billingName || customer.company;
   const billingAddress = customer.billingAddress || `${customer.country} / 地址待维护`;
   const documentContact = customer.documentContact || customer.contact;
@@ -9459,6 +9767,22 @@ function dealEventLabel(type: string) {
 function openDealDrawer(id: string) {
   if (!id) return;
   state.selectedDealId = id;
+  const deal = state.deals.find((item) => item.id === id);
+  const customer = state.customers.find((item) => item.id === deal?.customerId);
+  if (deal) {
+    setIntelligenceContext({
+      title: deal.title,
+      status: { label: `${deal.stage} · ${dealMoney(deal.amount, deal.currency)}`, detail: deal.nextAction || "下一动作待维护" },
+      facts: [
+        { label: "客户", value: customer?.company || "待确认" },
+        { label: "下一动作", value: deal.nextActionAt || "待安排" },
+        { label: "预计成交", value: deal.expectedCloseAt || "待评估" }
+      ],
+      evidence: state.dealEvents.filter((event) => event.dealId === id).slice(0, 3).map((event) => ({ label: dealEventLabel(event.type), detail: `${event.content} · ${formatDateTime(event.createdAt)}` })),
+      suggestions: ["核对客户反馈、价格条件、交期与下一动作证据。"],
+      actions: [{ id: `open-customer:${deal.customerId}`, label: "查看客户" }]
+    });
+  }
   renderDealDrawer(id);
   qs("#dealDrawer")?.classList.add("open");
   qs("#dealDrawerBackdrop")?.classList.add("open");
@@ -17879,6 +18203,21 @@ function renderLeadFinderDetail(item?: WebsiteOpportunity) {
   const evidence = item.sourceEvidence || [];
   const report = item.verificationReport;
   const readonly = item.status === "synced" ? "disabled" : "";
+  const activeView = qs<HTMLElement>(".view.active")?.id;
+  if (activeView === "lead-finder" || activeView === "prospect-list" || activeView === "lead-task-detail") {
+    setIntelligenceContext({
+      title: item.company,
+      status: { label: `${status.label} · ICP ${score}`, detail: `${item.country || "国家待确认"} · ${domain || "官网待补"}` },
+      facts: [
+        { label: "业务方向", value: item.business || "待维护" },
+        { label: "联系人", value: item.contact || item.contactInfo || "待补齐" },
+        { label: "重复状态", value: duplicate.text }
+      ],
+      evidence: (item.sourceEvidence || []).slice(0, 3).map((entry) => ({ label: entry.providerId || item.sourceLabel || "公开来源", detail: entry.evidenceSummary || "等待人工复核", href: entry.sourceUrl || entry.officialWebsite })),
+      suggestions: [score >= 76 ? "优先核实采购或工程联系人，并准备首次触达。" : "先补齐官网、业务方向和联系人证据。"],
+      actions: [{ id: "view:lead-finder", label: "返回候选清单" }]
+    });
+  }
   const reportChecks = report?.checks?.length
     ? report.checks.map((entry) => {
       const meta = verificationCheckMeta(entry.status);
@@ -20662,6 +21001,10 @@ async function openInternalMessage(id: string) {
 
 function installEvents() {
   ensureUiLayer();
+  window.addEventListener("globaltw:intelligence-action", handleIntelligenceAction);
+  window.addEventListener("globaltw:theme-change", () => {
+    if (state.summary && qs("#dashboard")?.classList.contains("active")) renderLeadFunnel(state.summary);
+  });
   syncSecondaryNavigationForViewport();
   mobileNavigationQuery.addEventListener("change", syncSecondaryNavigationForViewport);
   window.setInterval(refreshVisibleDashboard, DASHBOARD_LIVE_REFRESH_MS);
@@ -21402,8 +21745,7 @@ function openSecondaryDropdownForView(view: string) {
   if (section) section.open = true;
 }
 
-const mobileNavigationQuery = window.matchMedia("(max-width: 760px)");
-let desktopNavigationOpenState: boolean[] = [];
+const mobileNavigationQuery = window.matchMedia("(max-width: 767px)");
 
 function scrollActiveNavigationIntoView(view?: string) {
   if (!mobileNavigationQuery.matches) return;
@@ -21417,20 +21759,7 @@ function scrollActiveNavigationIntoView(view?: string) {
 }
 
 function syncSecondaryNavigationForViewport() {
-  const sections = qsa<HTMLDetailsElement>(".nav .nav-section");
-  if (mobileNavigationQuery.matches) {
-    desktopNavigationOpenState = sections.map((section) => section.open);
-    sections.forEach((section) => {
-      section.open = true;
-    });
-    scrollActiveNavigationIntoView();
-    return;
-  }
-  if (!desktopNavigationOpenState.length) return;
-  sections.forEach((section, index) => {
-    section.open = desktopNavigationOpenState[index] ?? false;
-  });
-  desktopNavigationOpenState = [];
+  if (mobileNavigationQuery.matches) scrollActiveNavigationIntoView();
 }
 
 function activateNavView(view: string, after?: () => void) {
@@ -21458,6 +21787,7 @@ function activateNavView(view: string, after?: () => void) {
   syncLeadTaskVerboseTimer(view === "lead-task-detail" && leadTaskStreamMode === "verbose");
   syncWhatsAppRefresh(false);
   renderTopbarForView(view);
+  syncViewIntelligence(view);
   if (view === "reports") {
     void refreshExecutiveReport();
   }

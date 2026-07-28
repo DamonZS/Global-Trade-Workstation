@@ -9,7 +9,20 @@ async function loginAsManager(page: Page) {
 }
 
 async function openView(page: Page, view: string) {
-  await page.locator(`.nav button[data-view="${view}"]`).click();
+  const navigationToggle = page.locator("#navigationToggle");
+  if (await navigationToggle.isVisible()) {
+    if (await navigationToggle.getAttribute("aria-expanded") !== "true") {
+      await navigationToggle.click();
+    }
+    await expect(page.locator("#appSidebar")).toHaveClass(/is-open/u);
+  }
+  const button = page.locator(`.nav button[data-view="${view}"]`);
+  const section = button.locator("xpath=ancestor::details[1]");
+  if (!(await button.isVisible()) && await section.count()) {
+    await section.locator("summary").click();
+  }
+  await expect(button).toBeVisible();
+  await button.click();
   await expect(page.locator(`#${view}`)).toHaveClass(/active/u);
 }
 

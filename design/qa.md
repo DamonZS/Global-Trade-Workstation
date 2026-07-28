@@ -1,47 +1,54 @@
-# GlobalTW UI Design QA
+# GlobalTW Dark Glass Workstation - Design QA
 
-- Prototype: `http://127.0.0.1:5288`
-- Source of truth: approved light, high-density enterprise workstation plan
-- Additional inspiration: `Claude-Codex-Pro重构UI提示词.md` (structure, density, state hierarchy and interaction discipline only; its dark glass palette was intentionally not adopted)
-- Reviewed: 2026-07-27
+- Implementation: `http://127.0.0.1:52777`
+- Source of truth: GlobalTW black glass trade operations workstation plan
+- Reviewed: 2026-07-28
+- Scope: login, shell, 28 sales-visible views, database maintenance and system settings
 
 ## Visual conformance
 
-- PASS: light enterprise palette, restrained borders and shadows, 6-8px control/panel radii, unified blue primary and teal Agent states.
-- PASS: 232px desktop navigation, 56px command bar and full-width work area retain a stable workstation hierarchy.
-- PASS: dashboard uses the agreed priority briefing, funnel and Agent activity composition without a marketing hero or decorative card stack.
-- PASS: customer filters, dense table, sticky action column at intermediate widths, mobile cards and full-screen detail drawer remain readable.
-- PASS: lead finder exposes source readiness, campaign inputs, queue state, cleaning metrics and candidate results in a compact workflow.
-- PASS: AI Agent uses task list, conversation and execution-evidence columns; Agent Skills uses searchable list/detail columns.
-- PASS: AI configuration visibly supports OpenAI native Responses and shows bounded success/failure feedback instead of an indefinite pending state.
-- PASS: active-state emphasis is singular and consistent; idle Agent dots no longer pulse.
+- PASS: dark is the default theme (`#050606`) and light keeps the same spatial hierarchy with a green, not blue, primary language.
+- PASS: the shell uses a 216px glass navigation rail, flexible work area and 304px intelligence rail at 1440px and above.
+- PASS: panels use restrained silver borders, 6-8px radii and local glass highlights; no decorative orb, canvas or 3D background was introduced.
+- PASS: fluorescent green is limited to current state, primary action, live status and selected entities. Amber and red remain semantic warning and danger colors.
+- PASS: the dashboard is an operational surface with a four-metric strip, action queue, SVG funnel, perspective opportunity deck, trade timeline and synchronized intelligence context.
+- PASS: customer, lead, pipeline and prospect pages share compact filters, 42-44px data rows, green selected states and detail entry points.
+- PASS: AI Agent and Agent Skills use dark list/detail workspaces without legacy white headers, blue branding or pale action blocks.
+- PASS: AI configuration, profile, reports, documents, training, collaboration and administrative views use the same tokenized surface hierarchy.
 
 ## Responsive evidence
 
-- PASS: `1440x900` dashboard keeps the primary three-column first viewport and shows 10+ dense work items below it.
-- PASS: `1280x800` dashboard, customers, lead finder, AI Agent, Agent Skills and AI configuration have no incoherent overlap or clipped controls.
-- PASS: `1024x800` keeps readable sidebar labels, a usable 322px global search, horizontally scrollable customer data and a sticky actions column.
-- PASS: `390x844` dashboard, customers, customer drawer, lead finder and AI Agent use visible active navigation, single-column content and no page-level horizontal overflow.
-- Evidence captured locally under ignored `output/playwright/qa-*.png`.
+- PASS: `1440x900` renders the fixed three-column shell.
+- PASS: `1280x800` moves intelligence into a right drawer while retaining the 216px navigation.
+- PASS: `390x844` uses a 52px three-column top bar, full-screen navigation and intelligence drawers, and no document-level horizontal overflow.
+- PASS: theme and viewport checks were captured for dark/light at `1440x900`, `1280x800` and `390x844`.
+- PASS: fresh screenshots cover the dashboard, opportunity deck and a populated daily-report comment state; computed browser scans cover the remaining workspaces.
 
-## Behavioral conformance
+## Surface scan
 
-- PASS: filters, segmented controls, navigation, customer drawer, campaign actions and Agent/Skills selection are real controls.
-- PASS: mobile navigation scrolls the programmatically opened module into view and restores desktop disclosure state after resizing.
-- PASS: the customer drawer preserves return focus, keeps focus contained and gives Escape priority to an open modal above the drawer.
-- PASS: reduced-motion rules disable continuous decorative motion while preserving state communication.
+- PASS: browser-computed color scan visited all 28 sales-visible views in dark mode and found zero large high-brightness legacy surfaces.
+- PASS: the same scan found zero large high-brightness surfaces in the two additional admin views.
+- PASS: the dashboard blue-leak scan no longer finds the old scope banner, selected row or funnel palette.
+- NOTE: WhatsApp is embedded in an iframe. Its host surface follows the current theme; the independently served plugin retains its own application contract.
 
-## Accessibility sanity
+## Behavior and accessibility
 
-- PASS: keyboard focus is visible on interactive controls.
-- PASS: high-frequency customer actions provide approximately 32px targets while mobile primary controls are larger.
-- PASS: status is communicated with text as well as color.
-- Manual screen-reader and full WCAG audits remain outside this visual QA pass.
+- PASS: theme controls expose `aria-pressed`, persist only `dark|light`, and synchronize login, top bar and profile controls.
+- PASS: opportunity cards support click, double-click, ArrowLeft, ArrowRight, Enter and Space while updating the intelligence context.
+- PASS: keyboard focus remains visible and reduced-motion mode suppresses entry motion, shimmer and pulsing transitions.
+- PASS: navigation and intelligence drawers expose controlled/expanded state and close with backdrop or Escape.
+- Manual screen-reader and complete WCAG audits remain outside this visual conformance pass.
 
-## Environment note
+## Revalidation coverage
 
-- The local visual session reported one console error because the optional embedded WhatsApp development server was not running. The plugin has an independent automated test and production build check; this did not affect the reviewed application pages.
+- ADDED: cross-breakpoint rail cleanup, tablet flyout hit testing and single-open/Escape behavior, mobile brand containment, and synchronized control names.
+- ADDED: real timeline-window semantics, reminder/memo/question-bank/inbox/lead-detail surface scans, specialist/admin legacy-blue scans, and reduced-motion presence checks.
+- PASS: closed mobile navigation and intelligence drawers are inert, move focus inside when opened, and restore focus to their trigger when closed.
+- PASS: `npm run test --workspace frontend` completed all 105 checks and the root test suite passed backend, frontend and 54 WhatsApp plugin tests.
+- PASS: `npm run test:e2e --workspace frontend` completed all 72 Playwright tests with zero failures.
+- PASS: the root build completed for backend, frontend and WhatsApp; both production dependency audits reported zero vulnerabilities.
+- PASS: fresh dark/light screenshots were manually inspected at `1440x900`, `1280x800` and `390x844`, plus a populated daily-report comment state.
 
 ## Verdict
 
-READY for full automated regression, build and deployment verification. No blocking visual or interaction drift remains in the reviewed UI scope.
+READY for deployment. Automated behavior, responsive contracts, dependency health and fresh visual evidence have all passed final revalidation.

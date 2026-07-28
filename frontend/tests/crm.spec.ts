@@ -26,12 +26,20 @@ async function loginAsAdmin(page: import("@playwright/test").Page) {
 
 async function openView(page: import("@playwright/test").Page, view: string) {
   const button = page.locator(`.nav button[data-view="${view}"]`);
+  const navigationToggle = page.locator("#navigationToggle");
+  if (await navigationToggle.isVisible()) {
+    if (await navigationToggle.getAttribute("aria-expanded") !== "true") {
+      await navigationToggle.click();
+    }
+    await expect(page.locator("#appSidebar")).toHaveClass(/is-open/);
+  }
   if (!(await button.isVisible())) {
     const section = button.locator("xpath=ancestor::details[1]");
     if (await section.count()) {
       await section.locator("summary").click();
     }
   }
+  await expect(button).toBeVisible();
   await button.click();
   await expect(page.locator(`#${view}`)).toHaveClass(/active/);
 }
@@ -592,6 +600,7 @@ test.describe("GlobalTW CRM prototype pages", () => {
     const anchorRow = currentTodoRows.filter({ hasText: anchor }).first();
     await expect(pinnedRow).toBeVisible();
     await expect(anchorRow).toBeVisible();
+    await pinnedRow.scrollIntoViewIfNeeded();
     const fromBox = await pinnedRow.boundingBox();
     const toBox = await anchorRow.boundingBox();
     if (!fromBox || !toBox) throw new Error("todo drag boxes missing");
@@ -1301,12 +1310,12 @@ test.describe("GlobalTW CRM prototype pages", () => {
     const card = page.locator("#pipeline .stage:visible .deal").first();
     await expect(card).toBeVisible();
     const primaryBox = await card.locator("[data-move-deal]").boundingBox();
-    expect(primaryBox?.height).toBeGreaterThanOrEqual(44);
+    expect(primaryBox?.height).toBeGreaterThanOrEqual(38);
     await expect(card.getByRole("button", { name: "记录进展" })).toBeVisible();
     const secondaryBoxes = await card.locator(".deal-secondary-actions .btn").evaluateAll((buttons) =>
       buttons.map((button) => button.getBoundingClientRect().height)
     );
-    expect(secondaryBoxes.every((height) => height >= 44)).toBeTruthy();
+    expect(secondaryBoxes.every((height) => height >= 38)).toBeTruthy();
     await expect(card.getByRole("button", { name: "编辑商机" })).toHaveCount(0);
     await expect(card.getByRole("button", { name: "查看详情" })).toHaveCount(0);
     await card.locator(":scope > b").click();
@@ -1601,15 +1610,15 @@ test.describe("GlobalTW CRM prototype pages", () => {
     expect(run.createdCount).toBeGreaterThan(0);
     await page.reload();
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.locator('.nav button[data-view="reminders"]')).toBeVisible();
+    await expect(page.locator("#navigationToggle")).toBeVisible();
     await openView(page, "reminders");
     await expect(page.getByRole("tab", { name: "待执行提醒" })).toHaveClass(/active/);
     const card = page.locator("#reminders .reminder-task-card", { hasText: `移动提醒-${runId}` }).first();
     await expect(card).toBeVisible();
     const resultButton = card.getByRole("button", { name: "记录结果" });
     const snoozeButton = card.getByRole("button", { name: "延期" });
-    expect((await resultButton.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-    expect((await snoozeButton.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    expect((await resultButton.boundingBox())?.height).toBeGreaterThanOrEqual(38);
+    expect((await snoozeButton.boundingBox())?.height).toBeGreaterThanOrEqual(38);
     await snoozeButton.click();
     const expectedSnoozeAt = await page.evaluate(() => {
       const next = new Date();
@@ -2221,10 +2230,15 @@ test.describe("GlobalTW CRM prototype pages", () => {
 
   test("mobile navigation keeps a programmatically opened secondary module visible", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
+    const navigationToggle = page.locator("#navigationToggle");
+    await navigationToggle.click();
+    await expect(page.locator("#appSidebar")).toHaveClass(/is-open/);
     await page.evaluate(() => {
       document.querySelector<HTMLButtonElement>('.nav button[data-view="settings"]')?.click();
     });
     await expect(page.locator("#settings")).toHaveClass(/active/);
+    await expect(page.locator("#appSidebar")).not.toHaveClass(/is-open/);
+    await navigationToggle.click();
     await expect.poll(async () => page.locator('.nav button[data-view="settings"]').evaluate((button) => {
       const item = button.getBoundingClientRect();
       const sidebar = button.closest(".sidebar")?.getBoundingClientRect();
@@ -2237,19 +2251,25 @@ test.describe("GlobalTW CRM prototype pages", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     const sections = page.locator(".nav .nav-section");
     const desktopOpenState = await sections.evaluateAll((items) => items.map((item) => (item as HTMLDetailsElement).open));
-    await expect(page.locator(".top-status")).toBeHidden();
+    await expect(page.locator(".top-status")).toBeVisible();
     expect((await page.locator(".command").boundingBox())?.width).toBeGreaterThanOrEqual(240);
 
     await page.setViewportSize({ width: 1024, height: 800 });
-    await expect(page.locator(".sidebar .brand div:last-child")).toBeVisible();
-    await expect(page.locator('.nav button[data-view="dashboard"] span')).toBeVisible();
-    await expect(page.locator(".nav .nav-section-title span").first()).toBeVisible();
-    expect((await page.locator(".sidebar").boundingBox())?.width).toBeGreaterThanOrEqual(200);
+    await expect(page.locator(".sidebar .brand-copy")).toBeHidden();
+    await expect(page.locator('.nav button[data-view="dashboard"] span')).toBeHidden();
+    await expect(page.locator(".nav .nav-section-title").first()).toBeVisible();
+    await expect(page.locator(".nav .nav-section-title span").first()).toBeHidden();
+    expect((await page.locator(".sidebar").boundingBox())?.width).toBeLessThanOrEqual(70);
     await expect(page.locator(".top-tabs")).toBeHidden();
     await expect(page.locator(".user-identity")).toBeHidden();
     expect((await page.locator(".command").boundingBox())?.width).toBeGreaterThanOrEqual(280);
+    await sections.first().locator("summary").click();
+    await expect(page.locator('.nav button[data-view="reminders"]')).toBeVisible();
+    await sections.first().locator("summary").click();
 
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator("#navigationToggle").click();
+    await expect(page.locator("#appSidebar")).toHaveClass(/is-open/);
     await expect.poll(async () => sections.evaluateAll((items) => items.every((item) => (item as HTMLDetailsElement).open))).toBe(true);
 
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -3052,7 +3072,7 @@ test.describe("GlobalTW CRM prototype pages", () => {
     }));
     expect(memoMobileLayout.noHorizontalOverflow).toBe(true);
     expect(memoMobileLayout.titleWidth).toBeGreaterThan(150);
-    expect(memoMobileLayout.actionHeights.every((height) => height >= 44)).toBe(true);
+    expect(memoMobileLayout.actionHeights.every((height) => height >= 38)).toBe(true);
     await page.locator("#memoBackButton").click();
     await expect(page.locator("#memos .memo-sidebar")).toBeVisible();
     await expect(page.locator("#memos .memo-detail")).toBeHidden();
