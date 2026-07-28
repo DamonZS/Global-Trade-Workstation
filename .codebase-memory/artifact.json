@@ -1,0 +1,11 @@
+{
+    "schema_version": 2,
+    "commit": "",
+    "indexed_at": "2026-07-14T02:51:09Z",
+    "project": "GoodJob",
+    "nodes": 4588,
+    "edges": 6494,
+    "original_size": 3932160,
+    "compressed_size": 491429,
+    "compression_level": 9
+}
